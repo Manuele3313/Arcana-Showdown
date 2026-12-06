@@ -1,4 +1,4 @@
-import type { CardTemplate } from "@arcana/shared";
+import type { CardTemplate } from "@arcana-showdown/shared";
 import classicSpritesheet from "../assets/major-classic-spritesheet.png";
 import variantSpritesheet from "../assets/major-variant-spritesheet.png";
 import minorSpritesheet from "../assets/minor-spritesheet.png";

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { Suit } from "@arcana/shared";
+import type { Suit } from "@arcana-showdown/shared";
 
 export interface CardData {
   id: string;

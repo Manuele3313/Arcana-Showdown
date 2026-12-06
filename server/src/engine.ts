@@ -13,7 +13,7 @@ import {
   type PublicPlayerState,
   type RoomSummary,
   type Suit,
-} from "@arcana/shared";
+} from "@arcana-showdown/shared";
 import { createDeck, loadCatalogue, shuffle, type CardCatalogue } from "./cards.js";
 
 interface InternalPlayer extends PlayerState {

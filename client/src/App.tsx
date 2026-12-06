@@ -8,7 +8,7 @@ import {
   type GameAction,
   type GameState,
   type RoomSummary,
-} from "@arcana/shared";
+} from "@arcana-showdown/shared";
 import { GamePage } from "./pages/GamePage";
 import { LobbyPage } from "./pages/LobbyPage";
 import type { GameSocket } from "./types/socket";

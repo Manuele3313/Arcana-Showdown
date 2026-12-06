@@ -1,4 +1,4 @@
-import type { Suit } from "@arcana/shared";
+import type { Suit } from "@arcana-showdown/shared";
 
 export type EffectSource = "instant" | "pantheon" | "minor" | "passive";
 export type EffectTargetMode =

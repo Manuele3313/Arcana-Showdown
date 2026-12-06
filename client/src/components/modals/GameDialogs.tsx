@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import { SUITS, type CardInstance, type CardTemplate, type GameAction, type GameState, type Suit } from "@arcana/shared";
+import { SUITS, type CardInstance, type CardTemplate, type GameAction, type GameState, type Suit } from "@arcana-showdown/shared";
 import { Users } from "lucide-react";
 import { CardSprite } from "../CardSprite";
 import { Modal, ModalPresence } from "./Modal";

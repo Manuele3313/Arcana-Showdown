@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Swords } from "lucide-react";
-import type { CardInstance, GameState, Suit } from "@arcana/shared";
+import type { CardInstance, GameState, Suit } from "@arcana-showdown/shared";
 import { PlayerBoard } from "./PlayerBoard";
 import type {
   PlayerBoardProps,

@@ -9,7 +9,7 @@ import {
   isRoomCode,
   type ClientToServerEvents,
   type ServerToClientEvents,
-} from "@arcana/shared";
+} from "@arcana-showdown/shared";
 import { GameEngine } from "./engine.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

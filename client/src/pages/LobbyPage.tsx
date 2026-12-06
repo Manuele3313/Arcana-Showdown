@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Plus, Users } from "lucide-react";
-import type { GameState, RoomSummary } from "@arcana/shared";
+import type { GameState, RoomSummary } from "@arcana-showdown/shared";
 import type { GameSocket } from "../types/socket";
 import { ModalPresence } from "../components/modals/Modal";
 import { CreateRoomModal } from "../components/modals/CreateRoomModal";
@@ -55,7 +55,7 @@ export function LobbyPage({
               onKeyDown={(event) => event.key === "Enter" && submitNickname()}
             />
             <button className="button button-primary" onClick={submitNickname}>
-              Join the realm <ArrowLeft size={16} className="arrow-right" />
+              Join <ArrowLeft size={16} className="arrow-right" />
             </button>
           </div>
         </section>

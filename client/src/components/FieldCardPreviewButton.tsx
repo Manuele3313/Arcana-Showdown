@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { CardInstance, CardTemplate } from "@arcana/shared";
+import type { CardInstance, CardTemplate } from "@arcana-showdown/shared";
 import { spriteFor } from "../config/spritesheetConfig";
 import { CardFullPreview } from "./CardFullPreview";
 

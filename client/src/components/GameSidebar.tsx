@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import { MessageCircle, ScrollText, Send } from "lucide-react";
-import type { GameState } from "@arcana/shared";
+import type { GameState } from "@arcana-showdown/shared";
 import type { GameSocket } from "../types/socket";
 
 interface GameSidebarProps {

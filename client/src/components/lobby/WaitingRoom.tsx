@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, Copy, Crown, Play, Users } from "lucide-react";
-import type { GameState } from "@arcana/shared";
+import type { GameState } from "@arcana-showdown/shared";
 import type { GameSocket } from "../../types/socket";
 
 export function WaitingRoom({

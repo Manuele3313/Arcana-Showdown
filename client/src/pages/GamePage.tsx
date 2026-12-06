@@ -16,7 +16,7 @@ import {
   type GameState,
   type Suit,
   SUITS,
-} from "@arcana/shared";
+} from "@arcana-showdown/shared";
 import { CardSprite } from "../components/CardSprite";
 import { FieldCardPreviewButton } from "../components/FieldCardPreviewButton";
 import { PlayerBoard } from "../components/PlayerBoard";

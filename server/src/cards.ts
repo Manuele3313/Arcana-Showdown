@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parse } from "csv-parse/sync";
-import { type CardInstance, type CardTemplate, type Suit, SUITS } from "@arcana/shared";
+import { type CardInstance, type CardTemplate, type Suit, SUITS } from "@arcana-showdown/shared";
 
 interface CsvRow {
   Name?: string;

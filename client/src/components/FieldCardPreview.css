@@ -1,0 +1,25 @@
+/* Unified field cards: player and opponent use the same rendering. */
+.local-board .field-cards > .field-card,
+.opponent-board .opponent-column-cards > .field-card {
+  display: block;
+  width: min(133px, 100%);
+  height: auto;
+  aspect-ratio: 133 / 88;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 0 auto;
+  align-self: center;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+}
+.local-board .field-cards > .field-card .field-card-art,
+.opponent-board .opponent-column-cards > .field-card .field-card-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 624 / 968;
+  transform: none;
+}

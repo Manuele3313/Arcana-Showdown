@@ -1,0 +1,66 @@
+﻿Name,Number,Instant_Effect,Distortion_Effect,Pantheon_effect,Passive_effect,Minor_Arcana_effect,Destiny_Card_Effect,Card_Type,Minor_Arcana_Suit
+Mind,0,"Purge a Major Arcana in the discard pile. If you do, resolve its Instant or Pantheon effect as if it was this card's effect.",,,,,,Major Arcana,
+The Fool,0,"If you have less cards in your Pantheon than one opponent, win the Round.",,,"This Card cannot be destroyed, purged or swapped",,,Major Arcana,
+The Merchant,1,Destroy all Pentacles on every player's field. Gain 4 points for each card destroyed this way.,,"Deploy all pentacles played this round.
+",,,,Major Arcana,
+The Magician,1,Deploy 4 Minor Arcana from the Deck.,,"Swap this card with a Major Arcana in your hand, placing it face up.",,,,Major Arcana,
+The Assassin,2,Destroy all Major Arcana in the hand of an opponent: gain points equal to the lowest number among the major Arcana you destroyed.,,,,,,Major Arcana,
+The High Priestess,2,Add all Major Arcana in the hand of an opponent to your hand.,,,,,,Major Arcana,
+The Witch,3,Draw 3 Major Arcana from the Deck.,,,,,,Major Arcana,
+The Empress,3,"You may Destroy Major Arcana form your hand, then Draw Major Arcana from the Deck until you have 5 in your hand.",,,,,,Major Arcana,
+Time,4,Purge this card and Summon a new Commander.,"Only at the beginning of the Battle phase, decide the turn order of all players.",,,,,Major Arcana,
+The Emperor,4,,"Every player's score is reduced to their last digit. (17 → 7, 10 → 0, 8 → 8)",Every player destroys all Major Arcana in their hand,,,,Major Arcana,
+Hope,5,Resolve 1 effect of a Major Arcana in your hand as if it was this card's instant effect,,,,,,Major Arcana,
+The Hierophant,5,Choose one Column of an opponent and deploy all cards in it your Field.,,,"In the Battle Phase, you may play 2 Minor Arcana Columns",,,Major Arcana,
+Betrayal,6,Every player destroys their Commander and Summons a new Commander at the same time.,,,,,,Major Arcana,
+The Lovers,6,Swap this card with a face up Major Arcana in the Pantheon of an opponent.,,,"In the Preparation phase, deploy 3 Minor Arcana.",,,Major Arcana,
+Wrath,7,"You may destroy all cards in your hand:
+Gain points equal to the lowest number among the Major Arcana you Destroyed",,Destroy all Minor Arcana in the Field of an opponent,,,,Major Arcana,
+The Chariot,7,Destroy every Minor Arcana in the Field of all opponents.,,,"Whenever you destroy an opponent's Minor Arcana, deploy it in your Field.",,,Major Arcana,
+The Wounded  ,8,Purge this card and Summon a new Commander. Gain 4 points.,,,,,,Major Arcana,
+Strength,8,"In the End Phase, if you have the Doom card, your score is doubled",,,,,,Major Arcana,
+Catalyst,9,"Until the end of your Turn, resolving your Fate card will not flip it",,,,,,Major Arcana,
+The Hermit,9,Deploy all Wands in the Field of all opponents in your Field.,,,"In the End Phase, draw up to 5 Major Arcana.",,,Major Arcana,
+The Trickster,10,,"In this round, the player with the lowest score wins",,You cannot resolve the effect of your Doom card,,,Major Arcana,
+Wheel Of Fortune,10,"Choose a Suit and reveal the top Minor Arcana from the Deck. If it has the chosen Suit, place it face down in your Pantheon. Otherwise, destroy it.",,"Choose a Suit and reveal the top Minor Arcana from the Deck. If it has the chosen Suit, place it face down in your Pantheon. Otherwise, destroy it.",,,,Major Arcana,
+The Shield,11,,All Major and Minor Arcana cannot be destroyed or Purged,Deploy every King in the discard pile.,,,,Major Arcana,
+Justice,11,"If you have less Minor Arcana in your field than an opponent, turn a card in their Pantheon face down",,Deploy every Queen in the discard Pile.,,,,Major Arcana,
+Envy,12,"If you have less cards in your Pantheon than an opponent, scry 1.",,Swap your Commander with the Commander of an opponent who needs to resolve their battle phase. You cannot resolve its Instant effect.,,,,Major Arcana,
+The Hanged Man,12,"You may destroy a Minor Arcana in your Field, then scry 1.",,,"In your Battle Phase, you may destroy Minor Arcana in your field: gain 2 points for every card destroyed this way.",,,Major Arcana,
+Conquest,13,Destroy all Kings in the Field of all players. Gain 5 points for every King destroyed this way.,,,"When deploying Wands, you may ignore Column Restrictions.",,,Major Arcana,
+Death,13,All players with Doom deploy 2 Minor Arcana,All players that have their Destiny card to the Doom side lose this round.,,,,,Major Arcana,
+Gluttony,14,"If you have not played any Minor Arcana, play all Minor Arcana in every player's Field.
+You cannot resolve their effects.",,, ,,,Major Arcana,
+Temperance,14,Choose 1 Major Arcana in the Discard Pile and add it to your hand.,,Swap a face up Another Major Arcana in your Pantheon with a Major Arcana in an opponent's Pantheon.,,,,Major Arcana,
+The Prophet,15,All opponents flip their Fate Card ,,,,,,Major Arcana,
+The Devil,15,,"After you play a Column, other players may play only that Column.",,In the Battle phase you may destroy 3 minor arcana in your field to flip your Doom card,,,Major Arcana,
+The Wild,16,"In this Round, you may play two Minor Arcana Columns.",,,"When deploying Pentacles, you may ignore Column Restrictions.",,,Major Arcana,
+The Tower,16,All players flip their Destiny card.,,All players flip their Fate or Doom card.,,,,Major Arcana,
+Darkness,17,Choose an opponent: they lose 5 points.,,Deploy 2 Minor Arcana from the Deck for every player with a Destiny card on the Doom side.,,,,Major Arcana,
+The Star,17,Flip your Doom Card.,,Scry 2,,,,Major Arcana,
+The Abyss,18,,,Purge an opponent's Commander. They must Summon a new commander.,"When deploying Cups, you may ignore column restrictions ",,,Major Arcana,
+The Moon,18,,, Draw 3 Major Arcana then discard 1 from your hand,"When deploying Swords, you may ignore column restrictions ",,,Major Arcana,
+Space,19, Draw 1 Major Arcana and discard 1 from your hand,,"Add ""Time"" from the Purged pile to your hand.",,,,Major Arcana,
+The Sun,19, Draw 1 Major Arcana and discard 1 from your hand,,,"In the Preparation phase, deploy 3 Minor Arcana.",,,Major Arcana,
+Leviathan,20,,,Flip your Destiny card.,,,,Major Arcana,
+Judgement,20,,,Swap your Commander with a Major Arcana in the Discard Pile.,,,,Major Arcana,
+The Obelisk,21,,Passive and Pantheon effects cannot be resolved.,,,,,Major Arcana,
+The World,21,,,Turn another Major Arcana in your Pantheon Face-Up,,,,Major Arcana,
+Sigil,2,,,,,Deploy 1 Minor Arcana From The Deck,,Minor Arcana,Pentacles
+Sigil,3,,,,,,,Minor Arcana,Swords
+Sigil,1,,,,,Play 1 Minor Arcana from your Field,,Minor Arcana,Wands
+Sigil,2,,,,,Move 1 Minor Arcana in your Field in another one of your Columns,,Minor Arcana,Cups
+King,0,,,,,Double the score of all your played Minor Arcana,,Minor Arcana,Pentacles
+King,0,,,,,Double the score of all your played Minor Arcana,,Minor Arcana,Swords
+King,0,,,,,Double the score of all your played Minor Arcana,,Minor Arcana,Wands
+King,0,,,,,Double the score of all your played Minor Arcana,,Minor Arcana,Cups
+Queen,0,,,,,Destroy up to 2 Minor Arcana from the Fields of your opponents.,,Minor Arcana,Pentacles
+Queen,0,,,,,Destroy up to 2 Minor Arcana from the Fields of your opponents.,,Minor Arcana,Swords
+Queen,0,,,,,Destroy up to 2 Minor Arcana from the Fields of your opponents.,,Minor Arcana,Wands
+Queen,0,,,,,Destroy up to 2 Minor Arcana from the Fields of your opponents.,,Minor Arcana,Cups
+Page,0,,,,,Turn your Destiny card to the Fate side.,,Minor Arcana,Pentacles
+Page,0,,,,,Turn your Destiny card to the Fate side.,,Minor Arcana,Swords
+Page,0,,,,,Turn your Destiny card to the Fate side.,,Minor Arcana,Wands
+Page,0,,,,,Turn your Destiny card to the Fate side.,,Minor Arcana,Cups
+,,,,,,,Destroy your Commander and summon a new one. Flip this card.,Destiny Card,
+,,,,,,,"At the start of the Preparation Phase, you may flip this card. If you do, you will not deploy any Minor Arcana",Destiny Card,

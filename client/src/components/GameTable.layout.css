@@ -1,0 +1,49 @@
+/* Let both player areas read as one shared tabletop. */
+.local-board,
+.opponent-board,
+.opponent-board.opponent-active {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.local-board .zone-block,
+.local-board .suit-column,
+.opponent-board .opponent-zone {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.local-board .zone-block > label,
+.local-board .suit-column > .column-heading {
+  flex-basis: 22px;
+  min-height: 22px;
+  font-size: 11px;
+}
+
+.local-board .suit-column > .column-heading b,
+.local-board .suit-column > .column-heading span {
+  font-size: 11px;
+}
+
+.opponent-board .opponent-zone > label {
+  flex-basis: 18px;
+  font-size: clamp(8px, .75vw, 10px);
+}
+
+.local-board .commander-content > .card-sprite,
+.local-board .destiny-block > .card-sprite,
+.opponent-board .opponent-commander-zone > .card-sprite {
+  width: min(116px, 100%);
+  height: auto;
+  max-height: none;
+  aspect-ratio: 624 / 968;
+  flex: 0 0 auto;
+}
+
+.local-board .field-cards > .field-card,
+.opponent-board .opponent-column-cards > .field-card {
+  width: min(105px, 100%);
+}

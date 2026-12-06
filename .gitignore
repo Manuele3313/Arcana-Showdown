@@ -1,0 +1,16 @@
+node_modules/
+AGENTS.md
+package-lock.json
+skills-lock.json
+skills/
+report/
+docs/
+deploy/
+.agents/
+data
+node_modules/
+.env
+client/dist/
+server/dist/
+shared/dist/
+*.tsbuildinfo

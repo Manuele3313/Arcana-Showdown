@@ -1,0 +1,45 @@
+import type { Suit } from "@arcana/shared";
+
+export type EffectSource = "instant" | "pantheon" | "minor" | "passive";
+export type EffectTargetMode =
+  | "opponent"
+  | "columns"
+  | "lovers"
+  | "world"
+  | "justice"
+  | "pantheon-pair"
+  | "hand"
+  | "hand-multi"
+  | "discard"
+  | "field"
+  | "wands-field"
+  | "own-field-multi"
+  | "opponents-field-multi"
+  | "move-field-card"
+  | "suit"
+  | "wrath";
+
+export interface PendingTargetSelection {
+  source: EffectSource;
+  mode: EffectTargetMode;
+  cardInstanceId: string;
+  name: string;
+  effect: string;
+  selectedCardId?: string;
+}
+
+export interface TargetResolution {
+  cardInstanceId?: string;
+  targetPlayerId?: string;
+  targetCardId?: string;
+  targetColumn?: Suit;
+  targetSuit?: Suit;
+  choice?: string;
+  selectedCardIds?: string[];
+}
+
+export interface PendingPantheonActivation {
+  cardInstanceId: string;
+  name: string;
+  effect: string;
+}

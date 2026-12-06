@@ -1,0 +1,224 @@
+@media (max-width: 1050px) {
+  .game-layout {
+    grid-template-columns: minmax(0, 1fr) 0.15fr;
+    gap: 4px;
+    padding: 4px;
+  }
+  .hand-play-area {
+    grid-template-columns: minmax(130px, 1fr) minmax(0, 2fr);
+  }
+}
+@media (max-width: 760px) {
+  .game-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 0.15fr;
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .game-table {
+    display: grid;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+  .game-sidebar {
+    min-height: 0;
+    height: 100%;
+  }
+  .sidebar-tabs button {
+    padding: 5px 2px;
+    font-size: 7px;
+  }
+  .game-hud h1 {
+    font-size: 10px;
+  }
+  .turn-ribbon {
+    gap: 3px;
+    font-size: 6px;
+  }
+  .turn-player {
+    font-size: 6px;
+  }
+  .local-board {
+    grid-template-rows: 34px 20px minmax(0, 1fr) minmax(0, .8fr) auto;
+  }
+  .local-player-heading {
+    padding: 1px 3px;
+  }
+  .local-player-heading .avatar {
+    width: 20px;
+    height: 20px;
+  }
+  .local-player-heading strong {
+    font-size: 7px;
+  }
+  .local-player-heading small {
+    font-size: 5px;
+  }
+  .local-round-score {
+    gap: 3px;
+    padding: 2px 4px;
+  }
+  .local-round-score > span {
+    font-size: 5px;
+  }
+  .local-round-score > strong {
+    font-size: 14px;
+  }
+  .hand-play-area {
+    grid-template-columns: minmax(90px, .8fr) minmax(0, 2fr);
+    gap: 2px;
+  }
+  .hand-play-area .hud-stat-pill {
+    grid-template-columns: 10px auto;
+    padding: 1px;
+  }
+  .hand-play-area .hud-stat-pill small {
+    font-size: 4px;
+  }
+  .hand-play-area .hud-stat-pill b {
+    font-size: 6px;
+  }
+  .local-board .target-controls select {
+    padding: 2px;
+    font-size: 5px;
+  }
+}
+
+.opponent-mats,
+.opponent-board,
+.opponent-board-zones,
+.opponent-column-cards,
+.opponent-played-cards,
+.local-board,
+.local-board .field-cards,
+.local-board .pantheon-cards,
+.local-board .played-cards,
+.local-board .hand-cards,
+.game-sidebar {
+  overflow: hidden !important;
+  scrollbar-width: none;
+}
+
+.opponent-round-score {
+  margin-left: auto;
+  gap: 3px;
+  padding: 1px 5px;
+  box-shadow: none;
+}
+.opponent-round-score > span {
+  font-size: 5px;
+  letter-spacing: .06em;
+}
+.opponent-round-score > strong {
+  font-size: 12px;
+}
+.opponent-pantheon-stat {
+  grid-template-columns: 12px auto;
+  grid-template-rows: 1fr 1fr;
+  min-width: 0;
+  height: 22px;
+  padding: 1px 4px;
+}
+.opponent-pantheon-stat > svg {
+  grid-row: 1/3;
+  color: var(--gold);
+}
+.opponent-pantheon-stat > span {
+  font-size: 12px;
+}
+.opponent-pantheon-stat small {
+  font-size: 5px;
+}
+.opponent-pantheon-stat b {
+  font-size: 7px;
+}
+.opponent-heading {
+  gap: 5px;
+}
+.opponent-pantheon-viewer {
+  grid-template-columns: repeat(auto-fit, minmax(88px, 88px));
+  justify-content: center;
+  align-content: start;
+}
+.opponent-pantheon-viewer .pile-card-cell {
+  cursor: default;
+}
+.opponent-pantheon-viewer .pile-card-cell:hover {
+  transform: none;
+}
+
+.hand-play-area .hand-cards {
+  justify-content: center;
+  gap: 0;
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+  padding: 8px 12px 12px;
+}
+.hand-play-area .hand-card-wrap {
+  flex: 0 0 88px;
+  width: 88px;
+  margin: 0 0 0 -42px;
+  align-items: center;
+  transform-origin: bottom center;
+  transition: transform .16s ease;
+}
+.hand-play-area .hand-card-wrap:first-child {
+  margin-left: 0;
+}
+.hand-play-area .hand-card-wrap:hover,
+.hand-play-area .hand-card-wrap:focus-within,
+.hand-play-area .hand-card-wrap:has(.card-selected) {
+  z-index: 5;
+  transform: translateY(-2px);
+}
+.hand-play-area .hand-card-wrap > .button {
+  top: 28px;
+}
+
+.local-board > .hand-banner {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  z-index: 10;
+  align-self: end;
+  width: 100%;
+  background: rgba(10, 17, 40, .96);
+  box-shadow: 0 0 16px rgba(0, 0, 0, .55);
+}
+.local-board > .hand-banner-doom {
+  background: rgba(25, 12, 18, 0.96);
+  border-color: #a1516377;
+  box-shadow: 0 0 16px rgba(0, 0, 0, .55), 0 0 20px rgba(161, 81, 99, 0.2);
+}
+
+@media (max-width: 480px) {
+  .hand-play-area .hand-card-wrap {
+    flex-basis: 76px;
+    width: 76px;
+    margin-left: -38px;
+  }
+  .hand-play-area .hand-card-wrap:first-child {
+    margin-left: 0;
+  }
+  .opponent-round-score {
+    gap: 2px;
+    padding: 1px 3px;
+  }
+  .opponent-round-score > span {
+    font-size: 4px;
+  }
+  .opponent-round-score > strong {
+    font-size: 10px;
+  }
+  .opponent-pantheon-stat {
+    padding: 1px 2px;
+  }
+  .opponent-pantheon-stat small {
+    font-size: 4px;
+  }
+  .opponent-pantheon-stat b {
+    font-size: 6px;
+  }
+}

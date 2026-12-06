@@ -1,0 +1,28 @@
+@media (max-width: 899px) {
+  .opponent-board {
+    min-width: 1020px;
+  }
+  .local-board {
+    min-width: 1020px;
+  }
+  .hand-play-area {
+    grid-template-columns: 315px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .game-table {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .opponent-mats {
+    flex: 0 0 auto;
+  }
+  .opponent-board {
+    flex: 0 0 265px;
+  }
+  .local-board {
+    flex: 0 0 auto;
+  }
+}

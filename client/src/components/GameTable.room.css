@@ -1,0 +1,535 @@
+/* Fit both mirrored play mats and the log inside the game viewport. */
+.game-layout {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.game-table {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1.2fr);
+  min-height: 0;
+  height: 100%;
+  gap: 4px;
+}
+
+.game-hud {
+  min-height: 30px;
+  height: 30px;
+  flex-direction: row;
+  align-items: center;
+}
+.game-hud h1 {
+  font-size: 13px;
+}
+.turn-ribbon {
+  min-height: 32px;
+  height: auto;
+  flex-wrap: nowrap;
+  overflow: visible;
+  padding: 2px 5px;
+  gap: 5px;
+}
+.opponent-mats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(1, minmax(0, 1fr));
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+  gap: 4px;
+}
+.opponent-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 22px minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  flex: initial;
+  padding: 3px 6px;
+  gap: 2px;
+  overflow: hidden;
+}
+.opponent-heading {
+  grid-column: 1;
+  min-width: 0;
+  height: 22px;
+}
+.opponent-board-zones {
+  grid-column: 1;
+  grid-row: 2;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: 22px minmax(0, 1fr);
+  gap: 3px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.opponent-played {
+  grid-column: 5 / 7;
+  grid-row: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.opponent-played .zone-title {
+  font-size: 6px;
+  line-height: 1;
+}
+.opponent-played-cards {
+  height: 13px;
+  overflow: hidden;
+}
+.opponent-played-cards .card-sprite {
+  width: 9px;
+  height: 13px;
+  flex: 0 0 9px;
+}
+.opponent-zone.suit-wands {
+  grid-column: 2;
+  grid-row: 2;
+}
+.opponent-zone.suit-swords {
+  grid-column: 3;
+  grid-row: 2;
+}
+.opponent-zone.opponent-commander-zone {
+  grid-column: 4;
+  grid-row: 2;
+}
+.opponent-zone.suit-cups {
+  grid-column: 5;
+  grid-row: 2;
+}
+.opponent-zone.suit-pentacles {
+  grid-column: 6;
+  grid-row: 2;
+}
+.opponent-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px;
+  overflow: hidden;
+}
+.opponent-zone > label {
+  flex: 0 0 12px;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
+  font-size: clamp(5px, .5vw, 7px);
+}
+.opponent-column-cards {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.opponent-column-cards .field-card + .field-card {
+  margin-top: -110%;
+}
+.opponent-commander-zone > .card-sprite {
+  width: min(113px, 100%);
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 113 / 176;
+  flex: 0 1 auto;
+}
+.opponent-column-cards .field-card {
+  flex: 0 0 min(176px, 100%);
+  width: min(133px, 100%);
+  height: min(176px, 100%);
+  min-width: 0;
+  max-width: 100%;
+  aspect-ratio: 133 / 176;
+}
+.opponent-board .sprite-image {
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+
+.local-board {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: 40px minmax(0, .8fr);
+  grid-template-areas: none;
+  justify-items: center;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  max-height: none;
+  gap: 3px;
+  padding: 5px;
+  overflow: hidden;
+}
+.local-player-heading {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 2px 10px;
+}
+.local-player-identity {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+}
+.local-player-identity > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.local-player-heading strong {
+  font-size: 10px;
+}
+.local-player-heading small {
+  font-size: 7px;
+}
+.local-round-score {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 14px;
+  border: 1px solid #e7c75c99;
+  border-radius: 7px;
+  background: linear-gradient(100deg, #d4af3726, #d4af3708);
+  box-shadow: 0 0 13px #d4af3729;
+  color: #f5dc83;
+}
+.local-round-score > span {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+.local-round-score > strong {
+  color: #fff0ad;
+  font: 700 23px/1 Cinzel, serif;
+  text-shadow: 0 0 12px #e2c24f66;
+}
+.command-hub,
+.field-section,
+.columns-grid {
+  display: contents;
+}
+.command-hub > .zone-block,
+.columns-grid > .suit-column {
+  grid-row: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid #d4af3725;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #17244988, #0a1225a6);
+  overflow: hidden;
+}
+.command-hub > .destiny-block {
+  grid-column: 1;
+}
+.columns-grid > .suit-column:nth-child(1) {
+  grid-column: 2;
+}
+.columns-grid > .suit-column:nth-child(2) {
+  grid-column: 3;
+}
+.command-hub > .commander-block {
+  grid-column: 4;
+}
+.columns-grid > .suit-column:nth-child(3) {
+  grid-column: 5;
+}
+.columns-grid > .suit-column:nth-child(4) {
+  grid-column: 6;
+}
+.command-hub > .pantheon-block {
+  grid-column: 7;
+}
+.local-board .zone-block > label,
+.local-board .suit-column > .column-heading {
+  flex: 0 0 14px;
+  width: 100%;
+  min-height: 14px;
+  margin: 0;
+  justify-content: center;
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
+  font-size: clamp(5px, .55vw, 8px);
+}
+.local-board .suit-column > .column-heading b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.local-board .commander-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  width: 100%;
+}
+.local-board .commander-content > .card-sprite,
+.local-board .destiny-block > .card-sprite {
+  width: min(113px, 100%);
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 113 / 176;
+  flex: 0 1 auto;
+}
+.local-board .commander-detail,
+.local-board .destiny-block > .compact-select,
+.local-board .destiny-block > .button {
+  display: none;
+}
+.local-board .pantheon-cards {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 0;
+  max-height: 100%;
+  gap: 0;
+  overflow: hidden;
+}
+.local-board .pantheon-card {
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+.local-board .pantheon-card + .pantheon-card {
+  margin-top: calc(26px - min(113px, 100%) * 176 / 113);
+}
+.local-board .pantheon-card > .card-sprite {
+  width: min(113px, 100%);
+  height: auto;
+  aspect-ratio: 113 / 176;
+  flex: 0 1 auto;
+}
+.local-board .pantheon-card > small,
+.local-board .pantheon-card > .tiny-action {
+  display: none;
+}
+.local-board .field-section > .zone-title {
+  grid-column: 1 / 5;
+  grid-row: 2;
+  align-self: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 7px;
+}
+.local-board .field-section > .zone-title > small {
+  display: none;
+}
+.local-board .played-zone {
+  grid-column: 5 / 7;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.local-board .played-zone .zone-title {
+  flex: 0 0 13px;
+  margin: 0;
+  font-size: 6px;
+}
+.local-board .played-cards {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 3px;
+  min-height: 0;
+  overflow: hidden;
+}
+.local-board .played-card {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.local-board .played-card > .card-sprite {
+  width: clamp(10px, 2vw, 24px);
+  height: auto;
+  aspect-ratio: 113 / 176;
+  flex: 0 0 auto;
+}
+.local-board .played-card > div:last-child {
+  display: none;
+}
+.local-board > .hand-section {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.hand-section > .zone-title {
+  height: 13px;
+  margin: 0;
+  font-size: 7px;
+}
+.hand-play-area {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 2.4fr);
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  height: calc(100% - 13px);
+  min-height: 0;
+}
+.hand-play-area .hud-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.hand-play-area .hud-stat-pill {
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  min-height: 24px;
+  grid-template-columns: 15px auto;
+  padding: 2px 4px;
+}
+.hand-play-area .hud-stat-pill small {
+  font-size: 6px;
+}
+.hand-play-area .hud-stat-pill b {
+  font-size: 8px;
+}
+.hand-play-area .hand-cards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.hand-play-area .hand-card-wrap {
+  position: relative;
+  flex: 1 1 0;
+  width: auto;
+  max-width: 113px;
+  min-width: 0;
+  margin: 0;
+  align-items: center;
+  transform: none;
+  transition: transform .16s ease;
+}
+.hand-play-area .hand-card-wrap:hover,
+.hand-play-area .hand-card-wrap:focus-within,
+.hand-play-area .hand-card-wrap:has(.card-selected) {
+  z-index: 5;
+  transform: translateY(-5px);
+}
+.hand-play-area .hand-card-wrap > .card-sprite {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 113 / 176;
+  flex: 0 1 auto;
+}
+.local-board .target-controls {
+  min-width: 0;
+  overflow: hidden;
+}
+.local-board .target-controls select {
+  min-width: 0;
+  max-width: 90px;
+}
+
+.local-board .card-sprite,
+.opponent-board .card-sprite {
+  min-width: 0;
+  aspect-ratio: 113 / 176;
+}
+.local-board .card-face,
+.opponent-board .card-face {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.local-board .card-placeholder,
+.opponent-board .card-placeholder {
+  border: 0;
+  border-radius: 0;
+}
+.local-board .card-selected .card-face,
+.opponent-board .card-selected .card-face {
+  box-shadow: none;
+}
+.local-board .sprite-image,
+.opponent-board .sprite-image {
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+.local-board .field-card,
+.opponent-column-cards .field-card {
+  width: min(133px, 100%);
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 133 / 176;
+  flex: 0 1 auto;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+.local-board .field-card,
+.opponent-column-cards .field-card {
+  flex: 0 0 auto;
+}
+.local-board .field-card + .field-card {
+  margin-top: -110%;
+}
+.log-feed,
+.chat-messages {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.chat-panel {
+  overflow: hidden;
+}

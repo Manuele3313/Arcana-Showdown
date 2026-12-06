@@ -1,0 +1,472 @@
+.game-layout {
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
+  padding: 0;
+  grid-template-rows: minmax(0, 1fr) minmax(120px, .20fr);
+}
+.game-table {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.player-mats {
+  position: relative;
+  display: grid;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  gap: 2px;
+  overflow: hidden;
+}
+.player-mats > .turn-ribbon {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+.player-mats > .local-board,
+.player-mats > .opponent-board {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  border-radius: 2px;
+  background: linear-gradient(145deg, #111d40c0, #0a1128c7);
+  overflow: hidden;
+}
+.player-mats > .local-board {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: 40px 30px minmax(0, 1fr);
+  gap: 2px;
+}
+.player-mats > .opponent-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 40px minmax(0, 1fr);
+  gap: 2px;
+}
+.player-mats > .local-active,
+.player-mats > .opponent-active {
+  box-shadow: inset 0 0 20px #d4af3718;
+}
+.local-player-heading,
+.opponent-heading {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 2px 4px;
+  gap: 4px;
+}
+.local-player-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  justify-items: stretch;
+}
+.local-player-identity {
+  min-width: 0;
+  gap: 4px;
+}
+.local-player-identity .avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 9px;
+}
+.local-player-heading strong,
+.opponent-heading b {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.local-player-heading small,
+.opponent-heading small {
+  font-size: 6px;
+}
+.local-round-score,
+.opponent-round-score {
+  min-width: 48px;
+  margin: 0;
+  padding: 2px 4px;
+  gap: 2px;
+}
+.local-round-score > span,
+.opponent-round-score > span {
+  font-size: 5px;
+}
+.local-round-score > strong,
+.opponent-round-score > strong {
+  font-size: 14px;
+}
+.opponent-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px;
+}
+.opponent-identity {
+  min-width: 0;
+  gap: 4px;
+}
+.opponent-identity .small-avatar {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  font-size: 9px;
+}
+.opponent-summaries {
+  min-width: 0;
+  gap: 2px;
+}
+.opponent-summary-stat {
+  grid-template-columns: 12px auto;
+  min-width: 0;
+  width: auto;
+  height: 30px;
+  margin: 0;
+  padding: 1px 3px;
+  column-gap: 2px;
+}
+.opponent-summary-stat > svg {
+  width: 11px;
+  height: 11px;
+}
+.opponent-summary-stat > small {
+  overflow: hidden;
+  font-size: 5px;
+  text-overflow: ellipsis;
+}
+.opponent-summary-stat > b {
+  overflow: hidden;
+  font-size: 6px;
+  text-overflow: ellipsis;
+}
+.opponent-summary-stat .mini-destiny {
+  width: 12px;
+  height: 12px;
+  font-size: 10px;
+}
+.opponent-summary-stat .pile-icon {
+  font-size: 10px;
+}
+.player-mats .local-board .zone-block,
+.player-mats .local-board .suit-column,
+.player-mats .opponent-zone {
+  min-width: 0;
+  min-height: 0;
+  padding: 2px;
+  overflow: hidden;
+}
+.player-mats .local-board .zone-block > label,
+.player-mats .local-board .suit-column > .column-heading,
+.player-mats .opponent-zone > label {
+  flex: 0 0 14px;
+  min-height: 14px;
+  margin: 0;
+  padding: 0;
+  justify-content: center;
+  overflow: hidden;
+  font-size: clamp(5px, .65vw, 8px);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player-mats .opponent-column > label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  padding: 0 2px;
+}
+.player-mats .opponent-column > label > b,
+.player-mats .opponent-column > label > span {
+  overflow: hidden;
+  font-size: inherit;
+  text-overflow: ellipsis;
+}
+.player-mats .local-board .field-section > .zone-title:has(.tiny-action) {
+  justify-content: space-between;
+  gap: 2px;
+}
+.player-mats .local-board .field-section > .zone-title .tiny-action {
+  max-width: 70%;
+  padding: 2px;
+  overflow: hidden;
+  font-size: clamp(4px, .45vw, 6px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player-mats .opponent-board-zones {
+  display: grid;
+  grid-column: 1;
+  grid-row: 2;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: 30px minmax(0, 1fr);
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.opponent-fields-title {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  font-size: 6px;
+}
+.player-mats .opponent-played {
+  grid-column: 2 / -1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.player-mats .opponent-played .zone-title,
+.player-mats .local-board .played-zone .zone-title {
+  display: flex;
+  flex: 0 0 14px;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-size: 6px;
+}
+.player-mats .opponent-played-cards,
+.player-mats .local-board .played-cards {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.player-mats .opponent-played-cards .card-sprite,
+.player-mats .local-board .played-card > .card-sprite {
+  width: clamp(20px, 3.5vw, 40px);
+  height: auto;
+  flex: 0 0 auto;
+  aspect-ratio: 113 / 88;
+}
+.opponent-destiny-zone {
+  grid-column: 1;
+  grid-row: 2;
+}
+.opponent-zone.suit-wands {
+  grid-column: 2;
+  grid-row: 2;
+}
+.opponent-zone.suit-swords {
+  grid-column: 3;
+  grid-row: 2;
+}
+.opponent-zone.opponent-commander-zone {
+  grid-column: 4;
+  grid-row: 2;
+}
+.opponent-zone.suit-cups {
+  grid-column: 5;
+  grid-row: 2;
+}
+.opponent-zone.suit-pentacles {
+  grid-column: 6;
+  grid-row: 2;
+}
+.opponent-pantheon-zone {
+  grid-column: 7;
+  grid-row: 2;
+}
+.player-mats .opponent-commander-zone > .card-sprite,
+.player-mats .opponent-destiny-zone > .card-sprite,
+.player-mats .local-board .commander-content > .card-sprite,
+.player-mats .local-board .destiny-block > .card-sprite {
+  width: min(100%, 80px);
+  height: auto;
+  flex: 0 1 auto;
+  aspect-ratio: 113 / 88;
+}
+.player-mats .opponent-column-cards,
+.player-mats .local-board .field-cards {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.player-mats .opponent-column-cards > .field-card,
+.player-mats .local-board .field-cards > .field-card {
+  width: min(100%, 80px);
+  height: auto;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 0 auto;
+  align-self: center;
+  aspect-ratio: 133 / 88;
+}
+.player-mats .opponent-column-cards > .field-card + .field-card,
+.player-mats .local-board .field-cards > .field-card + .field-card {
+  margin-top: calc(min(100%, 80px) * 88 / 133 * -0.4);
+}
+.player-mats .opponent-pantheon-cards,
+.player-mats .local-board .pantheon-cards {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+.player-mats .opponent-pantheon-cards > .card-sprite,
+.player-mats .local-board .pantheon-card > .card-sprite {
+  width: min(100%, 80px);
+  height: auto;
+  flex: 0 0 auto;
+  aspect-ratio: 113 / 88;
+}
+.player-mats .opponent-pantheon-cards > .card-sprite + .card-sprite,
+.player-mats .local-board .pantheon-card + .pantheon-card {
+  margin-top: calc(min(100%, 80px) * 88 / 113 * -0.4);
+}
+.turn-ribbon {
+  position: relative;
+  z-index: 20;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 4px 14px;
+  overflow: hidden;
+  background: #0c1530ed;
+  box-shadow: 0 0 16px #0006, 0 0 12px #d4af3718;
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+.turn-round-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid #d4af3766;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #d4af3726, #d4af3710);
+  color: #fae39a;
+  font-size: clamp(9px, .95vw, 12px);
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.turn-order-group {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.turn-order-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: center;
+  color: #c9ab57;
+  font-size: clamp(8px, .85vw, 11px);
+  letter-spacing: .12em;
+  font-weight: 800;
+}
+.turn-order-group > .muted{
+  font-size: 13px;
+}
+.turn-player {
+  color: #b0b8c8;
+  font-size: clamp(9px, .95vw, 12px);
+  font-weight: 600;
+}
+.turn-active {
+  color: #fae39a;
+  font-weight: 800;
+  text-shadow: 0 0 10px #fae39a66;
+}
+@media (max-width: 760px) {
+  .game-layout {
+    height: 100dvh;
+    max-height: 100dvh;
+    grid-template-columns: minmax(0, 1fr) minmax(44px, .15fr);
+    grid-template-rows: minmax(0, 1fr) minmax(112px, .22fr);
+    gap: 2px;
+  }
+  .game-table {
+    height: 100%;
+  }
+  .local-player-heading,
+  .opponent-heading {
+    gap: 2px;
+    padding: 1px;
+  }
+  .local-player-heading strong,
+  .opponent-heading b {
+    font-size: 6px;
+  }
+  .local-round-score,
+  .opponent-round-score {
+    min-width: 36px;
+    padding: 1px 2px;
+  }
+  .local-round-score > span,
+  .opponent-round-score > span {
+    font-size: 4px;
+  }
+  .local-round-score > strong,
+  .opponent-round-score > strong {
+    font-size: 11px;
+  }
+  .opponent-summary-stat {
+    grid-template-columns: 9px auto;
+    height: 26px;
+    padding: 1px;
+  }
+  .opponent-summary-stat > small {
+    font-size: 4px;
+  }
+  .opponent-summary-stat > b {
+    font-size: 5px;
+  }
+  .turn-ribbon {
+    width: 100%;
+    padding: 3px 6px;
+  }
+}
+
+/* Shared eight-column player mat. Player boards stretch into their assigned table cells. */

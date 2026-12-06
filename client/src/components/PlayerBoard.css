@@ -1,0 +1,159 @@
+/* Keep the player's hand centered, with their other zones framing the field. */
+@media (min-width: 900px) {
+  .local-board {
+    display: grid;
+    grid-template-columns: minmax(135px, .8fr) minmax(0, 2.4fr) minmax(135px,
+      .8fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "player player player"
+      "zones field played"
+      ". hand ."
+      "status status status";
+    align-items: stretch;
+    overflow: hidden;
+  }
+
+  .local-player-heading {
+    grid-area: player;
+  }
+  .command-hub {
+    grid-area: zones;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .field-section {
+    grid-area: field;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .played-zone {
+    grid-area: played;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .hand-section {
+    grid-area: hand;
+    width: 84%;
+    justify-self: center;
+    min-width: 0;
+    height: 126px;
+    overflow: hidden;
+  }
+  .local-board > .hand-banner,
+
+  .command-hub > .zone-block {
+    flex: 0 0 auto;
+  }
+  .command-hub .commander-content {
+    align-items: flex-start;
+  }
+  .command-hub .commander-detail {
+    overflow-wrap: anywhere;
+  }
+  .command-hub .pantheon-cards {
+    max-height: 108px;
+    flex-direction: column;
+    align-items: stretch;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .command-hub .pantheon-card {
+    min-height: 38px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 5px;
+  }
+  .command-hub .pantheon-card > .card-sprite {
+    width: 24px;
+    flex: 0 0 24px;
+  }
+  .command-hub .pantheon-card > small {
+    min-width: 0;
+    max-width: none;
+    text-align: left;
+    font-size: 6px;
+  }
+  .command-hub .destiny-card-sprite {
+    align-self: center;
+  }
+
+  .columns-grid {
+    flex: 1 1 auto;
+  }
+  .suit-column {
+    height: 100%;
+    min-height: 110px;
+  }
+  .field-cards {
+    max-height: none;
+  }
+  .played-cards {
+    max-height: calc(100% - 24px);
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+  }
+  .played-card {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .hand-cards {
+    height: 110px;
+    min-height: 110px;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: visible;
+    padding: 3px 6px 0;
+  }
+  .hand-card-wrap {
+    flex: 0 0 72px;
+    width: 72px;
+    margin-right: -28px;
+    align-items: center;
+    transform: translateY(42%);
+    transition: transform .16s ease;
+  }
+  .hand-card-wrap:last-child {
+    margin-right: 0;
+  }
+  .hand-card-wrap:hover,
+  .hand-card-wrap:focus-within,
+  .hand-card-wrap:has(.card-selected) {
+    transform: translateY(0);
+  }
+  .hand-card-wrap > .card-sprite {
+    width: 68px;
+    flex: 0 0 auto;
+  }
+  .hand-card-wrap > .button {
+    top: 24px;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1100px) {
+  .local-board {
+    grid-template-columns: minmax(120px, .8fr) minmax(0, 2fr) minmax(120px,
+      .8fr);
+  }
+  .columns-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 899px) {
+  .local-board {
+    display: flex;
+  }
+  .hand-section {
+    width: 100%;
+  }
+}

@@ -1,0 +1,13 @@
+/* Full-bleed player control bar: ignore the game layout's width cap and horizontal padding. */
+.game-layout {
+  max-width: none;
+  margin: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+.player-control-menu {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
+}

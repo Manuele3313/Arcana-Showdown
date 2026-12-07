@@ -249,7 +249,7 @@ export function GamePage({
       modeOverride ??
       (source === "minor"
         ? null
-        : source === "passive"
+        : source === "resolve-passive"
           ? "own-field-multi"
           : effectTargetMode(name, source));
     if (!mode) return false;
@@ -285,12 +285,12 @@ export function GamePage({
       });
     } else if (selection.source === "minor") {
       emit({
-        type: "resolve-minor",
+        type: "resolve-minor-arcana",
         cardInstanceId: selection.cardInstanceId,
         ...common,
       });
     } else {
-      emit({ type: "passive", ability: "hanged-man", ...common });
+      emit({ type: "resolve-passive", ability: "hanged-man", ...common });
     }
     setPendingTargetSelection(null);
     setSelectionCardIds([]);
@@ -343,7 +343,7 @@ export function GamePage({
     if (beginTargetSelection("minor", cardInstanceId, name, effect, mode))
       return;
     emit({
-      type: "resolve-minor",
+      type: "resolve-minor-arcana",
       cardInstanceId,
       targetCardId: selectedCard || undefined,
       targetPlayerId: selectedTarget || undefined,

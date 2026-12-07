@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
-  PANTHEON_TARGET,
+  CARDS_IN_PANTHEON_TO_WIN,
   SUITS,
   type ActionLogEntry,
   type CardInstance,
@@ -14,24 +14,24 @@ import {
   type RoomSummary,
   type Suit,
 } from "@arcana-showdown/shared";
-import { createDeck, loadCatalogue, shuffle, type CardCatalogue } from "./cards.js";
+import { createDecks, loadCardsfromCSV, shuffle, type CardCatalogue } from "./cards.js";
 
+//TODO: Difference between "InternalPlayer" and "PlayerState"?
 interface InternalPlayer extends PlayerState {
   token: string;
   prepStep: "doom" | "deploy" | "commander" | "done";
   prepDeployRemaining: number;
-  strengthResolved: boolean;
-  catalystResolved: boolean;
+  resolvedStrength: boolean;
+  resolvedCatalyst: boolean;
   playedThisRound: boolean;
   resolvedInstants: string[];
   queuedDeployments: CardInstance[];
-  hopeDistortion: string | null;
 }
 
 interface InternalRoom {
   code: string;
   hostId: string;
-  targetPlayers: 2 | 3 | 4;
+  numberOfPlayers: 2 | 3 | 4;
   isPublic: boolean;
   status: "waiting" | "playing" | "finished";
   phase: GameState["phase"];
@@ -82,7 +82,7 @@ const DEFAULT_ENGINE_OPTIONS: Required<GameEngineOptions> = {
 const makeId = () => randomUUID();
 const makeCode = () => Math.random().toString(36).slice(2, 6).toUpperCase().padEnd(4, "0");
 const emptyField = (): Record<Suit, CardInstance[]> => ({ Pentacles: [], Cups: [], Swords: [], Wands: [] });
-const normalizeName = (name: string): string => name.toLowerCase().replace(/[^a-z]/g, "");
+const normalizeCardName = (name: string): string => name.toLowerCase().replace(/[^a-z]/g, "_");
 
 export class GameEngine {
   readonly catalogue: CardCatalogue;
@@ -92,7 +92,7 @@ export class GameEngine {
   private readonly disconnectTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private stateChangeHandler: ((roomCode: string) => void) | undefined;
 
-  constructor(catalogue = loadCatalogue(), options: GameEngineOptions = {}) {
+  constructor(catalogue = loadCardsfromCSV(), options: GameEngineOptions = {}) {
     this.catalogue = catalogue;
     this.options = { ...DEFAULT_ENGINE_OPTIONS, ...options };
   }
@@ -127,22 +127,22 @@ export class GameEngine {
   private readonly playerSessions = new Map<string, string>();
   private readonly sessionNicknames = new Map<string, string>();
 
-  createRoom(playerId: string, targetPlayers: 2 | 3 | 4, isPublic: boolean): InternalRoom {
+  createRoom(playerId: string, numberOfPlayers: 2 | 3 | 4, isPublic: boolean): InternalRoom {
     if (this.roomOf(playerId)) throw new Error("You are already in a room.");
-    if (this.rooms.size >= this.options.maxRooms) throw new Error("The server is currently at room capacity. Please try again shortly.");
-    if (![2, 3, 4].includes(targetPlayers)) throw new Error("Choose a room size of 2, 3, or 4 players.");
+    if (this.rooms.size >= this.options.maxRooms) throw new Error("The server cannot host any more rooms. Please try again shortly.");
+    if (![2, 3, 4].includes(numberOfPlayers)) throw new Error("Choose a room size of 2, 3, or 4 players.");
     let code = makeCode();
     while (this.rooms.has(code)) code = makeCode();
     const now = Date.now();
     const room: InternalRoom = {
-      code, hostId: playerId, targetPlayers, isPublic, status: "waiting", phase: "WAITING", preparationStage: "deploy", round: 0,
+      code, hostId: playerId, numberOfPlayers, isPublic, status: "waiting", phase: "WAITING", preparationStage: "deploy", round: 0,
       winnerId: null, roundWinnerId: null, players: [], majorDeck: [], minorDeck: [], majorDiscard: [], minorDiscard: [],
       purgedPile: [], turnOrder: [], turnIndex: -1, activePlayerId: null, prompts: new Map(), timeOrderPending: false,
       forcedRoundWinnerId: null, log: [], chat: [], createdAt: now, lastActivityAt: now, finishedAt: null, roundTransitionTimer: null,
     };
     this.rooms.set(code, room);
     this.addPlayer(room, playerId);
-    this.note(room, `${this.player(room, playerId).nickname} created room ${code}.`, "system");
+    this.writeInActionLog(room, `${this.player(room, playerId).nickname} created room ${code}.`, "system");
     return room;
   }
 
@@ -150,10 +150,10 @@ export class GameEngine {
     if (this.roomOf(playerId)) throw new Error("Leave your current room before joining another.");
     const room = this.rooms.get(code.toUpperCase());
     if (!room || room.status !== "waiting") throw new Error("That room is unavailable.");
-    if (room.players.length >= room.targetPlayers) throw new Error("That room is full.");
+    if (room.players.length >= room.numberOfPlayers) throw new Error("That room is full.");
     this.addPlayer(room, playerId);
     this.touchRoom(room);
-    this.note(room, `${this.player(room, playerId).nickname} joined the room.`, "system");
+    this.writeInActionLog(room, `${this.player(room, playerId).nickname} joined the room.`, "system");
     return room;
   }
 
@@ -176,7 +176,7 @@ export class GameEngine {
       field: emptyField(),
       playedMinor: [],
       resolvedKingsCount: 0,
-      roundBonusPoints: 0,
+      extraRoundPoints: 0,
       columnsPlayed: [],
       resolvedDoom: false,
       mulliganDone: false,
@@ -185,12 +185,11 @@ export class GameEngine {
       passiveUntilRoundEnd: [],
       prepStep: "done",
       prepDeployRemaining: 0,
-      strengthResolved: false,
-      catalystResolved: false,
+      resolvedStrength: false,
+      resolvedCatalyst: false,
       playedThisRound: false,
       resolvedInstants: [],
       queuedDeployments: [],
-      hopeDistortion: null,
     };
     room.players.push(player);
     const session = this.tokens.get(token);
@@ -234,7 +233,7 @@ export class GameEngine {
       room.winnerId = room.players[0]!.id;
       room.activePlayerId = null;
       room.finishedAt = Date.now();
-      this.note(room, `${room.players[0]!.nickname} wins the match because no other players remain.`, "round", room.winnerId);
+      this.writeInActionLog(room, `${room.players[0]!.nickname} wins the match because no other players remain.`, "round", room.winnerId);
     } else if (wasForcedRoundWinner) {
       this.finishRound(room);
     } else if (room.phase === "MULLIGAN" && room.players.every((remainingPlayer) => remainingPlayer.mulliganDone)) {
@@ -249,7 +248,7 @@ export class GameEngine {
     } else if (wasActivePlayer && room.phase === "BATTLE_PHASE") {
       this.advanceTurn(room);
     }
-    this.note(room, `${player.nickname} ${reason}.`, "system", playerId);
+    this.writeInActionLog(room, `${player.nickname} ${reason}.`, "system", playerId);
     return room.code;
   }
 
@@ -286,9 +285,9 @@ export class GameEngine {
   startMatch(playerId: string): InternalRoom {
     const room = this.requireWaitingRoom(playerId);
     if (room.hostId !== playerId) throw new Error("Only the host can start the match.");
-    if (room.players.length !== room.targetPlayers) throw new Error(`Waiting for ${room.targetPlayers - room.players.length} more player(s).`);
+    if (room.players.length !== room.numberOfPlayers) throw new Error(`Waiting for ${room.numberOfPlayers - room.players.length} more player(s).`);
     if (room.players.some((player) => !player.ready || !player.connected)) throw new Error("Every player must be connected and ready.");
-    const decks = createDeck(this.catalogue);
+    const decks = createDecks(this.catalogue);
     room.majorDeck = shuffle(decks.major);
     room.minorDeck = shuffle(decks.minor);
     room.status = "playing";
@@ -300,7 +299,7 @@ export class GameEngine {
       this.drawMajor(room, player, 4);
       player.mulliganDone = false;
     }
-    this.note(room, "Match started. Choose Keep Hand or Mulligan.", "system");
+    this.writeInActionLog(room, "Match started. Choose to keep hand or mulligan.", "system");
     return room;
   }
 
@@ -311,14 +310,14 @@ export class GameEngine {
     switch (action.type) {
       case "mulligan":
         this.requirePhase(room, "MULLIGAN");
-        if (player.mulliganDone) throw new Error("Your mulligan choice is already locked.");
+        if (player.mulliganDone) throw new Error("You have already chosen to keep or mulligan your hand.");
         if (!action.keep) {
           room.majorDeck.push(...player.hand);
           player.hand = [];
           shuffle(room.majorDeck);
           this.drawMajor(room, player, 4);
-          this.note(room, `${player.nickname} took a mulligan.`, "action", playerId);
-        } else this.note(room, `${player.nickname} kept their hand.`, "action", playerId);
+          this.writeInActionLog(room, `${player.nickname} took a mulligan.`, "action", playerId);
+        } else this.writeInActionLog(room, `${player.nickname} kept their hand.`, "action", playerId);
         player.mulliganDone = true;
         if (room.players.every((p) => p.mulliganDone)) this.beginRound(room);
         break;
@@ -330,7 +329,7 @@ export class GameEngine {
           player.destinySide = "FATE";
           player.resolvedDoom = true;
           player.prepStep = "commander";
-          this.note(room, `${player.nickname} resolved Doom and skipped deployment.`, "action", playerId);
+          this.writeInActionLog(room, `${player.nickname} resolved Doom and skipped deployment.`, "action", playerId);
           this.completePreparationIfReady(room);
         } else {
           player.prepStep = "deploy";
@@ -342,7 +341,7 @@ export class GameEngine {
         break;
       case "choose-commander":
         this.requirePhase(room, "PREPARATION_PHASE");
-        if (room.preparationStage !== "commander") throw new Error("Wait for every player to finish Minor Arcana deployment.");
+        if (room.preparationStage !== "commander") throw new Error("Wait for every player to finish deploying Minor Arcana.");
         this.requirePrepStep(player, "commander");
         if (player.commander) throw new Error("Commander already selected.");
         if (action.cardInstanceId !== null) {
@@ -351,38 +350,38 @@ export class GameEngine {
           player.commanderFaceUp = false;
         } else if (player.hand.length > 0) throw new Error("Choose a card from your hand.");
         player.prepStep = "done";
-        this.note(room, `${player.nickname} locked in a Commander.`, "action", playerId);
+        this.writeInActionLog(room, `${player.nickname} locked in a Commander.`, "action", playerId);
         if (room.players.every((p) => p.prepStep === "done" && p.commander !== null || p.prepStep === "done" && p.hand.length === 0)) this.beginBattle(room);
         break;
       case "play-column":
-        this.requireTurn(room, player);
+        this.requireBattlePhaseTurn(room, player);
         this.playColumn(room, player, action.suit);
         break;
-      case "resolve-minor":
-        this.requireTurn(room, player);
-        this.resolveMinor(room, player, action);
+      case "resolve-minor-arcana":
+        this.requireBattlePhaseTurn(room, player);
+        this.resolveMinorArcana(room, player, action);
         break;
       case "resolve-instant":
-        this.requireTurn(room, player);
+        this.requireBattlePhaseTurn(room, player);
         this.resolveInstant(room, player, action);
         break;
       case "resolve-pantheon":
-        this.requireTurn(room, player);
+        this.requireBattlePhaseTurn(room, player);
         this.resolvePantheon(room, player, action);
         break;
-      case "activate-fate":
-        this.requireTurn(room, player);
+      case "resolve-fate":
+        this.requireBattlePhaseTurn(room, player);
         this.activateFate(room, player, action.cardInstanceId);
         break;
-      case "passive":
-        this.requireTurn(room, player);
+      case "resolve-passive":
+        this.requireBattlePhaseTurn(room, player);
         this.resolvePassive(room, player, action);
         break;
       case "end-turn":
-        this.requireTurn(room, player);
+        this.requireBattlePhaseTurn(room, player);
         if (!action.force && this.hasUnresolvedEffects(room, player)) throw new Error("You still have unresolved card effects available. Confirm ending your turn anyway.");
         player.turnEnded = true;
-        this.note(room, `${player.nickname} ended their turn.`, "system");
+        this.writeInActionLog(room, `${player.nickname} ended their turn.`, "system");
         this.advanceTurn(room);
         break;
       default: {
@@ -475,7 +474,7 @@ export class GameEngine {
     return [...this.rooms.values()].filter((room) => room.isPublic && room.status === "waiting").map((room) => ({
       code: room.code,
       hostNickname: room.players.find((player) => player.id === room.hostId)?.nickname ?? "Host",
-      targetPlayers: room.targetPlayers,
+      numberOfPlayers: room.numberOfPlayers,
       playerCount: room.players.length,
       isPublic: room.isPublic,
     }));
@@ -484,9 +483,8 @@ export class GameEngine {
   stateFor(room: InternalRoom, viewerId: string): GameState {
     const me = this.player(room, viewerId);
     const players: PublicPlayerState[] = room.players.map((player) => {
-      const { hand: _hand, token: _token, prepStep: _prep, prepDeployRemaining: _remaining, strengthResolved: _strength,
-        catalystResolved: _catalyst, playedThisRound: _played, resolvedInstants: _instants, passiveUntilRoundEnd: _temporary,
-        hopeDistortion: _hopeDistortion,
+      const { hand: _hand, token: _token, prepStep: _prep, prepDeployRemaining: _remaining, resolvedStrength: _strength,
+        resolvedCatalyst: _catalyst, playedThisRound: _played, resolvedInstants: _instants, passiveUntilRoundEnd: _temporary,
         queuedDeployments: _queued, ...publicPlayer } = player;
       return {
         ...publicPlayer,
@@ -502,23 +500,20 @@ export class GameEngine {
       };
     });
     const cardWithTemplate = (card: CardInstance) => ({ ...card, template: this.catalogue.templateFor(card) });
-    const { connected: _connected, ready: _ready, token: _token, prepStep: _prep, prepDeployRemaining: _remaining, strengthResolved: _strength,
-      catalystResolved: _catalyst, playedThisRound: _played, resolvedInstants: _instants, queuedDeployments: _queued,
-      hopeDistortion: _hopeDistortion, ...localPlayer } = me;
+    const { connected: _connected, ready: _ready, token: _token, prepStep: _prep, prepDeployRemaining: _remaining, resolvedStrength: _strength,
+      resolvedCatalyst: _catalyst, playedThisRound: _played, resolvedInstants: _instants, queuedDeployments: _queued,
+      ...localPlayer } = me;
     const distortingEffects: string[] = [];
     for (const player of room.players) {
       if (!player.commander || (!player.commanderFaceUp && player.id !== viewerId)) continue;
       const commander = this.catalogue.templateFor(player.commander);
       if (commander.distortionEffect) distortingEffects.push(commander.distortionEffect);
-      if (commander.name === "Hope" && player.hopeDistortion) {
-        distortingEffects.push(player.hopeDistortion);
-      }
     }
     return {
       roomCode: room.code,
       hostId: room.hostId,
       status: room.status,
-      targetPlayers: room.targetPlayers,
+      numberOfPlayers: room.numberOfPlayers,
       isPublic: room.isPublic,
       phase: room.phase,
       preparationStage: room.preparationStage,
@@ -540,7 +535,7 @@ export class GameEngine {
       pendingPrompt: room.prompts.get(viewerId) ?? null,
       actionLog: room.log.slice(-100),
       chat: room.chat,
-      pantheonTarget: PANTHEON_TARGET[room.targetPlayers],
+      pantheonTarget: CARDS_IN_PANTHEON_TO_WIN[room.numberOfPlayers],
       distortingEffects,
     };
   }
@@ -561,21 +556,20 @@ export class GameEngine {
       player.commanderInstantResolved = false;
       player.commanderInstantLocked = false;
       player.resolvedKingsCount = 0;
-      player.roundBonusPoints = 0;
+      player.extraRoundPoints = 0;
       player.columnsPlayed = [];
       player.resolvedDoom = false;
       player.turnEnded = false;
       player.turnOrderIndex = null;
       player.prepStep = player.destinySide === "DOOM" && !this.hasPantheonPassive(room, player, "The Trickster") ? "doom" : "deploy";
       player.prepDeployRemaining = 0;
-      player.strengthResolved = false;
-      player.catalystResolved = false;
+      player.resolvedStrength = false;
+      player.resolvedCatalyst = false;
       player.playedThisRound = false;
       player.resolvedInstants = [];
       player.passiveUntilRoundEnd = [];
-      player.hopeDistortion = null;
     }
-    this.note(room, `Round ${room.round}: Preparation Phase begins.`, "system");
+    this.writeInActionLog(room, `Round ${room.round}: Preparation Phase begins.`, "system");
     for (const player of room.players) if (player.prepStep === "deploy") this.startDeployment(room, player);
   }
 
@@ -590,15 +584,15 @@ export class GameEngine {
         options: room.players.map((player) => ({ id: player.id, label: player.nickname })),
         data: { remaining: room.players.map((player) => player.id) },
       });
-      this.note(room, `${timeOwner.nickname}'s Time distortion is setting the turn order.`, "system", timeOwner.id);
+      this.writeInActionLog(room, `${timeOwner.nickname}'s Time distortion is setting the turn order.`, "system", timeOwner.id);
     } else this.setTurnOrder(room, this.orderedPlayers(room).map((player) => player.id));
-    this.note(room, "Battle Phase begins. Commanders revealed.", "system");
+    this.writeInActionLog(room, "Battle Phase begins. Commanders revealed.", "system");
   }
 
   private beginDeployment(room: InternalRoom, player: InternalPlayer): void {
     player.prepStep = "deploy";
     player.prepDeployRemaining = this.hasPantheonPassive(room, player, "The Lovers") || this.hasPantheonPassive(room, player, "The Sun") ? 3 : 2;
-    this.note(room, `${player.nickname} deploys ${player.prepDeployRemaining} Minor Arcana.`, "system", player.id);
+    this.writeInActionLog(room, `${player.nickname} deploys ${player.prepDeployRemaining} Minor Arcana.`, "system", player.id);
     this.deployNext(room, player);
   }
 
@@ -612,7 +606,7 @@ export class GameEngine {
       this.completePreparationIfReady(room);
       return;
     }
-    const card = this.drawMinor(room);
+    const card = this.drawMinorArcana(room);
     if (!card) {
       player.prepDeployRemaining = 0;
       player.prepStep = "commander";
@@ -621,7 +615,7 @@ export class GameEngine {
     }
 
     const suit = this.catalogue.templateFor(card).suit!;
-    if (this.canIgnoreColumnRestriction(room, player, suit)) {
+    if (this.canIgnoreColumnRestrictions(room, player, suit)) {
       const id = makeId();
       room.prompts.set(player.id, {
         id, playerId: player.id, type: "column", title: `Place ${this.display(room, card)} in a column`,
@@ -633,14 +627,14 @@ export class GameEngine {
     }
     player.field[suit].push(card);
     player.prepDeployRemaining -= 1;
-    this.note(room, `${player.nickname} deployed ${this.display(room, card)} to ${suit}.`, "action", player.id);
+    this.writeInActionLog(room, `${player.nickname} deployed ${this.display(room, card)} to ${suit}.`, "action", player.id);
     this.deployNext(room, player);
   }
 
   private completePreparationIfReady(room: InternalRoom): void {
     if (room.players.every((player) => player.prepStep === "commander" || player.prepStep === "done")) {
       room.preparationStage = "commander";
-      this.note(room, "All players have deployed. Choose Commanders simultaneously.", "system");
+      this.writeInActionLog(room, "All players have deployed. Choose Commanders simultaneously.", "system");
     }
   }
 
@@ -660,7 +654,7 @@ export class GameEngine {
       }
       player.field[value as Suit].push(card);
       room.prompts.delete(player.id);
-      this.note(room, `${player.nickname} placed ${this.display(room, card)} in ${value}.`, "action", player.id);
+      this.writeInActionLog(room, `${player.nickname} placed ${this.display(room, card)} in ${value}.`, "action", player.id);
       if (source === "deploy") this.deployNext(room, player);
       else if (source === "effect") this.offerQueuedDeployment(room, player);
       return;
@@ -692,7 +686,7 @@ export class GameEngine {
       }
       const chosen = selected.map((id) => this.removeFrom(room.minorDeck, id as string));
       room.prompts.delete(player.id);
-      for (const card of chosen) this.deployEffectCard(room, player, card);
+      for (const card of chosen) this.deployMinorArcana(room, player, card);
       shuffle(room.minorDeck);
       return;
     }
@@ -717,7 +711,7 @@ export class GameEngine {
         if (source) source.faceUp = false;
       }
       room.prompts.delete(player.id);
-      this.note(room, `${player.nickname} resolved ${String(prompt.data.cardName)}'s ${effect === "pantheon" ? "Pantheon" : "Instant"} effect.`, "effect", player.id);
+      this.writeInActionLog(room, `${player.nickname} resolved ${String(prompt.data.cardName)}'s ${effect === "pantheon" ? "Pantheon" : "Instant"} effect.`, "effect", player.id);
       return;
     }
     if (prompt.type === "choice" && prompt.data?.source === "wheel-of-fortune-instant") {
@@ -729,7 +723,7 @@ export class GameEngine {
       player.resolvedInstants.push(commanderId);
       player.commanderInstantResolved = true;
       room.prompts.delete(player.id);
-      this.note(room, `${player.nickname} resolved ${template.name}'s Instant effect.`, "effect", player.id);
+      this.writeInActionLog(room, `${player.nickname} resolved ${template.name}'s Instant effect.`, "effect", player.id);
       return;
     }
     if (prompt.type === "commander") {
@@ -741,14 +735,14 @@ export class GameEngine {
       player.commanderInstantResolved = false;
       player.commanderInstantLocked = false;
       room.prompts.delete(player.id);
-      this.note(room, `${player.nickname} summoned a new Commander.`, "action", player.id);
+      this.writeInActionLog(room, `${player.nickname} summoned a new Commander.`, "action", player.id);
       if (![...room.prompts.values()].some((pending) => pending.type === "commander")) {
         if (prompt.data?.source === "betrayal") {
           for (const owner of room.players) owner.commanderFaceUp = owner.commander !== null;
-          this.note(room, "Betrayal Commanders revealed simultaneously.", "system");
+          this.writeInActionLog(room, "Betrayal Commanders revealed simultaneously.", "system");
         } else {
           player.commanderFaceUp = player.commander !== null;
-          this.note(room, `${player.nickname}'s new Commander was revealed.`, "system", player.id);
+          this.writeInActionLog(room, `${player.nickname}'s new Commander was revealed.`, "system", player.id);
         }
       }
       return;
@@ -764,7 +758,7 @@ export class GameEngine {
     order.forEach((id, index) => { this.player(room, id).turnOrderIndex = index + 1; });
     room.turnIndex = 0;
     room.activePlayerId = room.turnOrder[0] ?? null;
-    this.note(room, `Turn order: ${order.map((id) => this.player(room, id).nickname).join(" → ")}.`, "system");
+    this.writeInActionLog(room, `Turn order: ${order.map((id) => this.player(room, id).nickname).join(" → ")}.`, "system");
   }
 
   private orderedPlayers(room: InternalRoom): InternalPlayer[] {
@@ -787,23 +781,23 @@ export class GameEngine {
     player.playedMinor.push(...cards.map((card) => ({ card, effectResolved: false })));
     player.columnsPlayed.push(suit);
     player.playedThisRound = true;
-    this.note(room, `${player.nickname} played the ${suit} column (${cards.length} card${cards.length === 1 ? "" : "s"}).`, "action", player.id);
+    this.writeInActionLog(room, `${player.nickname} played the ${suit} column (${cards.length} card${cards.length === 1 ? "" : "s"}).`, "action", player.id);
   }
 
-  private resolveMinor(room: InternalRoom, player: InternalPlayer, action: Extract<GameAction, { type: "resolve-minor" }>): void {
+  private resolveMinorArcana(room: InternalRoom, player: InternalPlayer, action: Extract<GameAction, { type: "resolve-minor-arcana" }>): void {
     const played = player.playedMinor.find((entry) => entry.card.instanceId === action.cardInstanceId);
     if (!played || played.effectResolved) throw new Error("That Minor Arcana effect is unavailable.");
     const template = this.catalogue.templateFor(played.card);
     if (!template.passiveEffect) {
       played.effectResolved = true;
-      this.note(room, `${player.nickname} resolved ${this.display(room, played.card)}; it has no effect.`, "effect", player.id);
+      this.writeInActionLog(room, `${player.nickname} resolved ${this.display(room, played.card)}; it has no effect.`, "effect", player.id);
       return;
     }
-    if (!this.canResolveMinorEffect(room, player, played.card)) throw new Error("That Minor Arcana effect is unavailable.");
+    if (!this.canresolveMinorArcanaEffect(room, player, played.card)) throw new Error("That Minor Arcana effect is unavailable.");
     switch (template.rank) {
       case "King":
         player.resolvedKingsCount += 1;
-        this.note(room, `${player.nickname} resolved a King. Minor Arcana score is now ×${2 ** player.resolvedKingsCount}.`, "effect", player.id);
+        this.writeInActionLog(room, `${player.nickname} resolved a King. Minor Arcana score is now ×${2 ** player.resolvedKingsCount}.`, "effect", player.id);
         break;
       case "Queen":
         if (!(action.selectedCardIds ?? []).length) {
@@ -816,12 +810,12 @@ export class GameEngine {
           throw new Error("The Page effect requires your Destiny card to be Doom.");
         }
         player.destinySide = "FATE";
-        this.note(room, `${player.nickname} turned Destiny to Fate.`, "effect", player.id);
+        this.writeInActionLog(room, `${player.nickname} flipped their Doom card`, "effect", player.id);
         break;
       case "Sigil":
         if (template.suit === "Pentacles") {
-          const card = this.drawMinor(room);
-          if (card) this.deployEffectCard(room, player, card);
+          const card = this.drawMinorArcana(room);
+          if (card) this.deployMinorArcana(room, player, card);
         } else if (template.suit === "Cups") {
           const card = this.findFieldCard(player, action.targetCardId);
           if (!card || !action.targetColumn || !SUITS.includes(action.targetColumn)) throw new Error("Choose a Field card and destination column.");
@@ -837,16 +831,17 @@ export class GameEngine {
         break;
     }
     played.effectResolved = true;
-    this.note(room, `${player.nickname} resolved ${this.display(room, played.card)}.`, "effect", player.id);
+    this.writeInActionLog(room, `${player.nickname} resolved ${this.display(room, played.card)}.`, "effect", player.id);
   }
 
+  //TODO: Why is there resolveInstant and applyMajorEffect? Merge them.
   private resolveInstant(room: InternalRoom, player: InternalPlayer, action: Extract<GameAction, { type: "resolve-instant" }>): void {
     const commander = player.commander;
     if (!commander) throw new Error("You do not have a Commander.");
-    if (player.commanderInstantResolved || player.commanderInstantLocked) throw new Error("This Commander's Instant effect is unavailable.");
+    if (player.commanderInstantResolved || player.commanderInstantLocked) throw new Error("This Commander's Instant effect cannot be resolved.");
     const template = this.catalogue.templateFor(commander);
     if (!template.instantEffect) throw new Error("This Commander has no Instant effect.");
-    if (normalizeName(template.name) === "wheeloffortune") {
+    if (normalizeCardName(template.name) === "wheel_of_fortune") {
       room.prompts.set(player.id, {
         id: makeId(),
         playerId: player.id,
@@ -857,28 +852,28 @@ export class GameEngine {
       });
       return;
     }
-    if (["space", "thesun"].includes(normalizeName(template.name))) {
+    if (["space", "the_sun"].includes(normalizeCardName(template.name))) {
       this.drawMajor(room, player, 1);
       player.resolvedInstants.push(commander.instanceId);
       player.commanderInstantResolved = true;
       if (player.hand.length) this.promptHandMajorDiscard(room, player, template.name, "instant", commander.instanceId);
-      else this.note(room, `${player.nickname} resolved ${template.name}'s Instant effect.`, "effect", player.id);
+      else this.writeInActionLog(room, `${player.nickname} resolved ${template.name}'s Instant effect.`, "effect", player.id);
       return;
     }
     const resolvedCommanderId = commander.instanceId;
     this.applyMajorEffect(room, player, template, "instant", action);
     player.resolvedInstants.push(resolvedCommanderId);
     if (player.commander?.instanceId === resolvedCommanderId) player.commanderInstantResolved = true;
-    this.note(room, `${player.nickname} resolved ${template.name}'s Instant effect.`, "effect", player.id);
+    this.writeInActionLog(room, `${player.nickname} resolved ${template.name}'s Instant effect.`, "effect", player.id);
   }
-
+  //TODO: Why is there resolvePantheon and applyPantheonEffect? Merge them.
   private resolvePantheon(room: InternalRoom, player: InternalPlayer, action: Extract<GameAction, { type: "resolve-pantheon" }>): void {
     const entry = player.pantheon.find((item) => item.card.instanceId === action.cardInstanceId);
     if (!entry?.faceUp) throw new Error("Choose a face-up card in your Pantheon.");
     const template = this.catalogue.templateFor(entry.card);
     if (!template.pantheonEffect) throw new Error("That card has no Pantheon effect.");
     if (this.obeliskActive(room)) throw new Error("The Obelisk blocks Pantheon effects.");
-    if (normalizeName(template.name) === "themoon") {
+    if (normalizeCardName(template.name) === "the_moon") {
       this.drawMajor(room, player, 3);
       if (!player.hand.length) throw new Error("No Major Arcana is available to discard.");
       entry.faceUp = false;
@@ -887,7 +882,7 @@ export class GameEngine {
     }
     this.applyMajorEffect(room, player, template, "pantheon", action);
     if (entry.card.instanceId === action.cardInstanceId) entry.faceUp = false;
-    this.note(room, `${player.nickname} resolved ${template.name}'s Pantheon effect.`, "effect", player.id);
+    this.writeInActionLog(room, `${player.nickname} resolved ${template.name}'s Pantheon effect.`, "effect", player.id);
   }
 
   private applyMajorEffect(
@@ -895,10 +890,10 @@ export class GameEngine {
     player: InternalPlayer,
     template: CardTemplate,
     effect: "instant" | "pantheon",
-    action: Extract<GameAction, { type: "resolve-instant" | "resolve-pantheon" | "resolve-minor" | "passive" }>,
-    copiedFrom?: "mind" | "hope",
+    action: Extract<GameAction, { type: "resolve-instant" | "resolve-pantheon" | "resolve-minor-arcana" | "resolve-passive" }>,
+    copiedFromMind?: boolean,
   ): void {
-    const name = normalizeName(template.name);
+    const name = normalizeCardName(template.name);
     const choosePlayer = () => {
       const target = room.players.find((p) => p.id === action.targetPlayerId && p.id !== player.id);
       if (!target) throw new Error("Choose a target opponent.");
@@ -908,14 +903,14 @@ export class GameEngine {
       card: CardInstance,
       destination: "major" | "minor" = this.catalogue.templateFor(card).cardType === "Major Arcana" ? "major" : "minor",
     ) => this.destroyCard(room, player, card, destination);
-    if (name === "thefool" && effect === "instant") {
+    if (name === "the_fool" && effect === "instant") {
       const opponents = room.players.filter((other) => other.id !== player.id);
       if (opponents.some((other) => player.pantheon.length < other.pantheon.length)) {
         room.forcedRoundWinnerId = player.id;
         room.roundWinnerId = player.id;
         room.phase = "END_PHASE";
         room.activePlayerId = null;
-        this.note(room, `${player.nickname} wins the Round immediately with The Fool.`, "round", player.id);
+        this.writeInActionLog(room, `${player.nickname} wins the Round immediately with The Fool.`, "round", player.id);
         this.finishRound(room, player.id);
       }
     } else if (name === "mind" && effect === "instant") {
@@ -926,40 +921,40 @@ export class GameEngine {
       room.purgedPile.push(card);
       const chosen = this.catalogue.templateFor(card);
       const chosenEffect = action.choice === "pantheon" ? "pantheon" : "instant";
-      if (chosenEffect === "pantheon" && chosen.pantheonEffect && !this.obeliskActive(room)) this.applyMajorEffect(room, player, chosen, "pantheon", action, "mind");
-      else if (chosenEffect === "instant" && chosen.instantEffect) this.applyMajorEffect(room, player, chosen, "instant", action, "mind");
-      this.note(room, `${player.nickname} purged ${chosen.name} with Mind.`, "effect", player.id);
-    } else if (name === "themerchant" && effect === "instant") {
+      if (chosenEffect === "pantheon" && chosen.pantheonEffect && !this.obeliskActive(room)) this.applyMajorEffect(room, player, chosen, "pantheon", action, true);
+      else if (chosenEffect === "instant" && chosen.instantEffect) this.applyMajorEffect(room, player, chosen, "instant", action, true);
+      this.writeInActionLog(room, `${player.nickname} purged ${chosen.name} with Mind.`, "effect", player.id);
+    } else if (name === "the_merchant" && effect === "instant") {
       let count = 0;
-      for (const victim of room.players) {
-        for (const card of [...victim.field.Pentacles]) {
+      for (const players of room.players) {
+        for (const card of [...players.field.Pentacles]) {
           this.destroyCard(room, player, card, "minor");
           count += 1;
         }
       }
-      player.roundBonusPoints += count * 4;
-    } else if (name === "themagician" && effect === "instant") {
+      player.extraRoundPoints += count * 5;
+    } else if (name === "the_magician" && effect === "instant") {
       for (let i = 0; i < 4; i += 1) {
-        const card = this.drawMinor(room);
-        if (card) this.deployEffectCard(room, player, card);
+        const card = this.drawMinorArcana(room);
+        if (card) this.deployMinorArcana(room, player, card);
       }
-    } else if (name === "themerchant" && effect === "pantheon") {
+    } else if (name === "the_merchant" && effect === "pantheon") {
       const pentacles = player.playedMinor.filter((entry) => this.catalogue.templateFor(entry.card).suit === "Pentacles");
       player.playedMinor = player.playedMinor.filter((entry) => !pentacles.includes(entry));
-      for (const entry of pentacles) this.deployEffectCard(room, player, entry.card);
-    } else if (name === "theassassin" && effect === "instant") {
+      for (const entry of pentacles) this.deployMinorArcana(room, player, entry.card);
+    } else if (name === "the_assassin" && effect === "instant") {
       const target = choosePlayer();
       const cards = [...target.hand];
       if (!cards.length) return;
       for (const card of cards) destroy(card, "major");
       const destroyedNumbers = cards.filter((card) => !target.hand.some((item) => item.instanceId === card.instanceId)).map((card) => this.catalogue.templateFor(card).number);
-      if (destroyedNumbers.length) player.roundBonusPoints += Math.min(...destroyedNumbers);
-    } else if (name === "thehighpriestess" && effect === "instant") {
+      if (destroyedNumbers.length) player.extraRoundPoints += Math.min(...destroyedNumbers);
+    } else if (name === "the_high_priestess" && effect === "instant") {
       const target = choosePlayer();
       player.hand.push(...target.hand.splice(0));
-    } else if (name === "thewitch" && effect === "instant") {
+    } else if (name === "the_witch" && effect === "instant") {
       this.drawMajor(room, player, 3);
-    } else if (name === "theempress" && effect === "instant") {
+    } else if (name === "the_empress" && effect === "instant") {
       for (const id of action.selectedCardIds ?? []) {
         const card = player.hand.find((item) => item.instanceId === id);
         if (card) destroy(card, "major");
@@ -969,39 +964,25 @@ export class GameEngine {
       if (this.destroyBlocked(room)) throw new Error("The Shield prevents purging Time.");
       if (player.commander && this.isCard(room, player.commander, template.name)) {
         this.purgeCommanderAndSummon(room, player, template.name, action.cardInstanceId);
-      } else if (copiedFrom === "hope") {
-        const time = action.cardInstanceId ? player.hand.find((card) => card.instanceId === action.cardInstanceId) : undefined;
-        if (!time) throw new Error("The revealed Time card is no longer in your hand.");
-        room.purgedPile.push(this.removeFrom(player.hand, time.instanceId));
-        const replacementId = "replacementCardInstanceId" in action ? action.replacementCardInstanceId : undefined;
-        player.commander = this.summonAfterCopiedEffect(room, player, replacementId);
-      } else if (copiedFrom === "mind") {
+      } else if (copiedFromMind === true) {
         player.commander = this.summonAfterCopiedEffect(room, player, action.cardInstanceId);
       } else {
         throw new Error("Time must be your Commander to resolve its Instant effect.");
       }
-    } else if (name === "theemperor" && effect === "pantheon") {
+    } else if (name === "the_emperor" && effect === "pantheon") {
       for (const owner of room.players) {
         for (const card of [...owner.hand]) destroy(card, "major");
       }
     } else if (name === "hope" && effect === "instant") {
-      const card = player.hand.find((item) => item.instanceId === action.cardInstanceId);
-      if (!card) throw new Error("Reveal a Major Arcana from your hand.");
-      const revealed = this.catalogue.templateFor(card);
-      const kind = action.choice as "instant" | "pantheon" | "distortion" | "passive";
-      if (kind === "instant" && revealed.instantEffect) this.applyMajorEffect(room, player, revealed, "instant", action, "hope");
-      else if (kind === "pantheon" && revealed.pantheonEffect && !this.obeliskActive(room)) this.applyMajorEffect(room, player, revealed, "pantheon", action, "hope");
-      else if (kind === "distortion" && revealed.distortionEffect) player.hopeDistortion = `${revealed.name}: ${revealed.distortionEffect}`;
-      else if (kind === "passive" && revealed.passiveEffect) player.passiveUntilRoundEnd.push(`${revealed.name}: ${revealed.passiveEffect}`);
-      else throw new Error("That effect cannot be resolved from this revealed card.");
-    } else if (name === "thehierophant" && effect === "instant") {
+      // TODO: Change Hope Effect
+    } else if (name === "the_hierophant" && effect === "instant") {
       const target = choosePlayer();
       const column = action.targetColumn;
       if (!column || !SUITS.includes(column)) throw new Error("Choose an opponent's column.");
       const cards = target.field[column].splice(0);
       player.field[column].push(...cards);
       for (const card of cards) {
-        this.note(room, `${player.nickname} took ${this.display(room, card)} into their ${column} column.`, "effect", player.id);
+        this.writeInActionLog(room, `${player.nickname} took ${this.display(room, card)} into their ${column} column.`, "effect", player.id);
       }
     } else if (name === "betrayal" && effect === "instant") {
       if (this.destroyBlocked(room)) throw new Error("The Shield prevents destroying Commanders.");
@@ -1029,7 +1010,7 @@ export class GameEngine {
       if (![...room.prompts.values()].some((pending) => pending.type === "commander")) {
         for (const owner of room.players) owner.commanderFaceUp = owner.commander !== null;
       }
-    } else if (name === "thelovers" && effect === "instant") {
+    } else if (name === "the_lovers" && effect === "instant") {
       const target = choosePlayer();
       const entry = target.pantheon.find((item) => item.card.instanceId === action.targetCardId && item.faceUp);
       if (!entry) throw new Error("Choose a face-up Major Arcana in an opponent's Pantheon.");
@@ -1041,7 +1022,7 @@ export class GameEngine {
       player.commanderInstantResolved = false;
       entry.card = commander;
       entry.faceUp = true;
-    } else if (name === "themagician" && effect === "pantheon") {
+    } else if (name === "the_magician" && effect === "pantheon") {
       const entry = player.pantheon.find((item) => item.card.instanceId === action.cardInstanceId && item.faceUp);
       if (!entry) throw new Error("The Magician must be face-up in your Pantheon.");
       const handCard = player.hand.find((card) => card.instanceId === action.choice);
@@ -1055,60 +1036,54 @@ export class GameEngine {
       if (action.choice === "destroy") {
         const cards = [...player.hand];
         for (const card of cards) destroy(card, "major");
-        if (cards.length) player.roundBonusPoints += Math.min(...cards.map((card) => this.catalogue.templateFor(card).number));
+        if (cards.length) player.extraRoundPoints += Math.min(...cards.map((card) => this.catalogue.templateFor(card).number));
       }
     } else if (name === "wrath" && effect === "pantheon") {
       for (const target of room.players.filter((p) => p.id !== player.id)) for (const cards of Object.values(target.field)) {
         for (const card of [...cards]) destroy(card, "minor");
       }
-    } else if (name === "thechariot" && effect === "instant") {
+    } else if (name === "the_chariot" && effect === "instant") {
       for (const target of room.players.filter((p) => p.id !== player.id)) for (const cards of Object.values(target.field)) {
         for (const card of [...cards]) destroy(card, "minor");
       }
-    } else if (name === "thewounded" && effect === "instant") {
+    } else if (name === "the_wounded" && effect === "instant") {
       if (this.destroyBlocked(room)) throw new Error("The Shield prevents purging The Wounded.");
       if (player.commander && this.isCard(room, player.commander, template.name)) {
         this.purgeCommanderAndSummon(room, player, template.name, action.cardInstanceId);
-      } else if (copiedFrom === "hope") {
-        const wounded = action.cardInstanceId ? player.hand.find((card) => card.instanceId === action.cardInstanceId) : undefined;
-        if (!wounded) throw new Error("The revealed Wounded card is no longer in your hand.");
-        room.purgedPile.push(this.removeFrom(player.hand, wounded.instanceId));
-        const replacementId = "replacementCardInstanceId" in action ? action.replacementCardInstanceId : undefined;
-        player.commander = this.summonAfterCopiedEffect(room, player, replacementId);
-      } else if (copiedFrom === "mind") {
+      } else if (copiedFromMind === true) {
         player.commander = this.summonAfterCopiedEffect(room, player, action.cardInstanceId);
       } else {
         throw new Error("The Wounded must be your Commander to resolve its Instant effect.");
       }
-      player.roundBonusPoints += 4;
+      player.extraRoundPoints += 4;
     } else if (name === "catalyst" && effect === "instant") {
-      player.catalystResolved = true;
+      player.resolvedCatalyst = true;
     } else if (name === "strength" && effect === "instant") {
-      player.strengthResolved = true;
-    } else if (name === "thehermit" && effect === "pantheon") {
+      player.resolvedStrength = true;
+    } else if (name === "the_hermit" && effect === "pantheon") {
       for (const target of room.players.filter((p) => p.id !== player.id)) {
-        for (const card of target.field.Wands.splice(0)) this.deployEffectCard(room, player, card);
+        for (const card of target.field.Wands.splice(0)) this.deployMinorArcana(room, player, card);
       }
-    } else if (name === "thehermit" && effect === "instant") {
+    } else if (name === "the_hermit" && effect === "instant") {
       for (const target of room.players.filter((p) => p.id !== player.id)) {
-        for (const card of target.field.Wands.splice(0)) this.deployEffectCard(room, player, card);
+        for (const card of target.field.Wands.splice(0)) this.deployMinorArcana(room, player, card);
       }
-    } else if (name === "wheeloffortune" && (effect === "instant" || effect === "pantheon")) {
-      const card = this.drawMinor(room);
+    } else if (name === "wheel_of_fortune" && (effect === "instant" || effect === "pantheon")) {
+      const card = this.drawMinorArcana(room);
       if (!card) return;
       const suit = this.catalogue.templateFor(card).suit;
       if (suit === action.targetSuit) {
         player.pantheon.push({ card, faceUp: false });
-        this.checkPantheonWin(room, player);
+        this.checkForWin(room, player);
       } else if (!this.destroyBlocked(room)) room.minorDiscard.push(card);
       else {
         room.minorDeck.push(card);
         shuffle(room.minorDeck);
       }
-    } else if (name === "theshield" && effect === "pantheon") {
+    } else if (name === "the_shield" && effect === "pantheon") {
       for (const card of [...room.minorDiscard]) if (this.catalogue.templateFor(card).rank === "King") {
         room.minorDiscard.splice(room.minorDiscard.indexOf(card), 1);
-        this.deployEffectCard(room, player, card);
+        this.deployMinorArcana(room, player, card);
       }
     } else if (name === "justice" && effect === "instant") {
       const target = choosePlayer();
@@ -1134,7 +1109,7 @@ export class GameEngine {
       target.commander = old;
       player.commanderInstantResolved = true;
       player.commanderInstantLocked = true;
-    } else if (name === "thehangedman" && effect === "instant") {
+    } else if (name === "the_hanged_man" && effect === "instant") {
       const card = this.findFieldCard(player, action.targetCardId);
       if (!card) throw new Error("Choose a Minor Arcana in your Field.");
       if (this.destroyBlocked(room)) throw new Error("The Shield prevents destroying cards.");
@@ -1147,10 +1122,10 @@ export class GameEngine {
           this.destroyCard(room, player, card, "minor"); count += 1;
         }
       }
-      player.roundBonusPoints += count * 5;
+      player.extraRoundPoints += count * 5;
     } else if (name === "death" && effect === "instant") {
       for (const owner of room.players.filter((p) => p.destinySide === "DOOM")) {
-        for (let i = 0; i < 2; i += 1) { const card = this.drawMinor(room); if (card) this.deployEffectCard(room, owner, card); }
+        for (let i = 0; i < 2; i += 1) { const card = this.drawMinorArcana(room); if (card) this.deployMinorArcana(room, owner, card); }
       }
     } else if (name === "gluttony" && effect === "instant") {
       if (player.playedThisRound) throw new Error("Gluttony only works before you have played a Minor Arcana.");
@@ -1171,11 +1146,11 @@ export class GameEngine {
       if (this.catalogue.templateFor(opposing.card).cardType !== "Major Arcana") throw new Error("Choose a Major Arcana in the opponent's Pantheon.");
       if (this.isProtectedFool(room, own.card) || this.isProtectedFool(room, opposing.card)) throw new Error("The Fool cannot be swapped.");
       [own.card, opposing.card] = [opposing.card, own.card];
-    } else if (name === "theprophet" && effect === "instant") {
+    } else if (name === "the_prophet" && effect === "instant") {
       for (const target of room.players.filter((p) => p.id !== player.id)) {
         if (target.destinySide === "FATE") target.destinySide = "DOOM";
       }
-    } else if (name === "thedevil" && effect === "pantheon") {
+    } else if (name === "the_devil" && effect === "pantheon") {
       const ids = action.selectedCardIds ?? [];
       if (ids.length < 3) throw new Error("Choose three Minor Arcana in your Field.");
       for (const id of ids.slice(0, 3)) {
@@ -1184,22 +1159,22 @@ export class GameEngine {
         destroy(card, "minor");
       }
       player.destinySide = "FATE";
-    } else if (name === "thewild" && effect === "instant") {
+    } else if (name === "the_wild" && effect === "instant") {
       player.passiveUntilRoundEnd.push("May play two Minor Arcana columns.");
-    } else if (name === "thetower" && effect === "instant") {
+    } else if (name === "the_tower" && effect === "instant") {
       for (const target of room.players) target.destinySide = target.destinySide === "FATE" ? "DOOM" : "FATE";
-    } else if (name === "thetower" && effect === "pantheon") {
+    } else if (name === "the_tower" && effect === "pantheon") {
       for (const target of room.players) target.destinySide = target.destinySide === "FATE" ? "DOOM" : "FATE";
     } else if (name === "darkness" && effect === "instant") {
-      choosePlayer().roundBonusPoints -= 5;
+      choosePlayer().extraRoundPoints -= 5;
     } else if (name === "darkness" && effect === "pantheon") {
       const doomCount = room.players.filter((p) => p.destinySide === "DOOM").length;
-      for (let i = 0; i < doomCount * 2; i += 1) { const card = this.drawMinor(room); if (card) this.deployEffectCard(room, player, card); }
-    } else if (name === "thestar" && effect === "instant") {
+      for (let i = 0; i < doomCount * 2; i += 1) { const card = this.drawMinorArcana(room); if (card) this.deployMinorArcana(room, player, card); }
+    } else if (name === "the_star" && effect === "instant") {
       player.destinySide = "FATE";
-    } else if (name === "thestar" && effect === "pantheon") {
+    } else if (name === "the_star" && effect === "pantheon") {
       this.scry(room, player, 2);
-    } else if (name === "theabyss" && effect === "pantheon") {
+    } else if (name === "the_abyss" && effect === "pantheon") {
       const target = choosePlayer();
       if (!target.commander) throw new Error("That player has no Commander.");
       if (this.destroyBlocked(room)) throw new Error("The Shield prevents purging Commanders.");
@@ -1217,7 +1192,7 @@ export class GameEngine {
           data: { source: "abyss" },
         });
       }
-    } else if (name === "themoon" && effect === "pantheon") {
+    } else if (name === "the_moon" && effect === "pantheon") {
       if (player.hand.length && (!action.targetCardId || !player.hand.some((card) => card.instanceId === action.targetCardId))) {
         throw new Error("Choose a Major Arcana from your hand to discard.");
       }
@@ -1238,7 +1213,7 @@ export class GameEngine {
     } else if (name === "space" && effect === "pantheon") {
       const time = room.purgedPile.find((card) => this.isCard(room, card, "Time"));
       if (time) player.hand.push(this.removeFrom(room.purgedPile, time.instanceId));
-    } else if (name === "thesun" && effect === "instant") {
+    } else if (name === "the_sun" && effect === "instant") {
       if (player.hand.length && (!action.targetCardId || !player.hand.some((card) => card.instanceId === action.targetCardId))) {
         throw new Error("Choose a Major Arcana from your hand to discard.");
       }
@@ -1259,7 +1234,7 @@ export class GameEngine {
       player.commander = card;
       player.commanderFaceUp = true;
       player.commanderInstantResolved = false;
-    } else if (name === "theworld" && effect === "pantheon") {
+    } else if (name === "the_world" && effect === "pantheon") {
       const entry = player.pantheon.find((item) => item.card.instanceId === action.targetCardId);
       if (!entry) throw new Error("Choose a card in your Pantheon.");
       if (entry.card.instanceId === action.cardInstanceId) throw new Error("Choose another Major Arcana in your Pantheon.");
@@ -1285,8 +1260,8 @@ export class GameEngine {
     player.commanderFaceUp = true;
     player.commanderInstantResolved = false;
     player.commanderInstantLocked = false;
-    if (!player.catalystResolved) player.destinySide = "DOOM";
-    this.note(
+    if (!player.resolvedCatalyst) player.destinySide = "DOOM";
+    this.writeInActionLog(
       room,
       `${player.nickname} resolved Fate and summoned ${this.display(room, commander)}.`,
       "effect",
@@ -1294,7 +1269,7 @@ export class GameEngine {
     );
   }
 
-  private resolvePassive(room: InternalRoom, player: InternalPlayer, action: Extract<GameAction, { type: "passive" }>): void {
+  private resolvePassive(room: InternalRoom, player: InternalPlayer, action: Extract<GameAction, { type: "resolve-passive" }>): void {
     const name = action.ability;
     if (this.obeliskActive(room)) throw new Error("The Obelisk blocks Passive effects.");
     if (name === "hanged-man") {
@@ -1306,9 +1281,9 @@ export class GameEngine {
         if (card) this.destroyCard(room, player, card, "minor");
       }
       const destroyedCount = ids.filter((id) => !this.findFieldCard(player, id)).length;
-      player.roundBonusPoints += destroyedCount * 2;
+      player.extraRoundPoints += destroyedCount * 2;
     } else throw new Error("That Passive ability is unavailable.");
-    this.note(room, `${player.nickname} used a Pantheon Passive ability.`, "effect", player.id);
+    this.writeInActionLog(room, `${player.nickname} used a Pantheon Passive ability.`, "effect", player.id);
   }
 
   private finishRound(room: InternalRoom, forcedWinnerId: string | null = null): void {
@@ -1329,15 +1304,15 @@ export class GameEngine {
       winner = scored[0]?.player;
     }
     if (!winner) {
-      this.note(room, "No eligible Commander; the round has no winner.", "round");
+      this.writeInActionLog(room, "No eligible Commander; the round has no winner.", "round");
     } else {
       room.roundWinnerId = winner.id;
       if (winner.commander) {
         winner.pantheon.push({ card: winner.commander, faceUp: true });
         winner.commander = null;
-        this.note(room, `${winner.nickname} wins Round ${room.round} and adds a card to their Pantheon.`, "round", winner.id);
+        this.writeInActionLog(room, `${winner.nickname} wins Round ${room.round} and adds a card to their Pantheon.`, "round", winner.id);
       }
-      if (this.checkPantheonWin(room, winner)) return;
+      if (this.checkForWin(room, winner)) return;
     }
     for (const player of room.players) {
       room.minorDiscard.push(...player.playedMinor.map((entry) => entry.card));
@@ -1349,7 +1324,7 @@ export class GameEngine {
       player.commanderFaceUp = false;
       player.commanderInstantResolved = false;
       player.commanderInstantLocked = false;
-      player.roundBonusPoints = 0;
+      player.extraRoundPoints = 0;
       player.passiveUntilRoundEnd = [];
       const handLimit = this.hasPantheonPassive(room, player, "The Hermit") ? 5 : 4;
       this.drawMajor(room, player, Math.max(0, handLimit - player.hand.length));
@@ -1368,22 +1343,22 @@ export class GameEngine {
     room.roundTransitionTimer.unref?.();
   }
 
-  private checkPantheonWin(room: InternalRoom, player: InternalPlayer): boolean {
-    if (player.pantheon.length < PANTHEON_TARGET[room.targetPlayers]) return false;
+  private checkForWin(room: InternalRoom, player: InternalPlayer): boolean {
+    if (player.pantheon.length < CARDS_IN_PANTHEON_TO_WIN[room.numberOfPlayers]) return false;
     this.clearRoundTransitionTimer(room);
     room.status = "finished";
     room.phase = "GAME_OVER";
     room.winnerId = player.id;
     room.activePlayerId = null;
     room.finishedAt = Date.now();
-    this.note(room, `${player.nickname} wins the match with ${player.pantheon.length} Pantheon cards!`, "round", player.id);
+    this.writeInActionLog(room, `${player.nickname} wins the match with ${player.pantheon.length} Pantheon cards!`, "round", player.id);
     return true;
   }
 
   private currentScore(room: InternalRoom, player: InternalPlayer): number {
     const minor = player.playedMinor.reduce((sum, entry) => sum + this.catalogue.templateFor(entry.card).number, 0) * 2 ** player.resolvedKingsCount;
-    let score = minor + (player.commander ? this.catalogue.templateFor(player.commander).number : 0) + player.roundBonusPoints;
-    if (player.strengthResolved && player.destinySide === "DOOM") score *= 2;
+    let score = minor + (player.commander ? this.catalogue.templateFor(player.commander).number : 0) + player.extraRoundPoints;
+    if (player.resolvedStrength && player.destinySide === "DOOM") score *= 2;
     if (room.players.some((owner) => owner.commander && this.isCard(room, owner.commander, "The Emperor"))) score = Math.abs(score) % 10;
     return score;
   }
@@ -1405,10 +1380,10 @@ export class GameEngine {
   private hasUnresolvedEffects(room: InternalRoom, player: InternalPlayer): boolean {
     return (!!player.commander && !!this.catalogue.templateFor(player.commander).instantEffect &&
       !player.commanderInstantResolved && !player.commanderInstantLocked) || player.playedMinor.some((entry) => !entry.effectResolved &&
-      this.canResolveMinorEffect(room, player, entry.card));
+      this.canresolveMinorArcanaEffect(room, player, entry.card));
   }
 
-  private canResolveMinorEffect(room: InternalRoom, player: InternalPlayer, card: CardInstance): boolean {
+  private canresolveMinorArcanaEffect(room: InternalRoom, player: InternalPlayer, card: CardInstance): boolean {
     const template = this.catalogue.templateFor(card);
     if (!template.passiveEffect) return false;
     if (template.rank === "Queen") return !this.destroyBlocked(room) &&
@@ -1423,7 +1398,7 @@ export class GameEngine {
     for (let i = 0; i < count; i += 1) {
       if (!room.majorDeck.length && room.majorDiscard.length) {
         room.majorDeck = shuffle(room.majorDiscard.splice(0));
-        this.note(room, "Major Discard was shuffled into a new Major Deck.", "system");
+        this.writeInActionLog(room, "Major Discard was shuffled into a new Major Deck.", "system");
       }
       const card = room.majorDeck.pop();
       if (card) player.hand.push(card);
@@ -1447,10 +1422,10 @@ export class GameEngine {
     });
   }
 
-  private drawMinor(room: InternalRoom): CardInstance | undefined {
+  private drawMinorArcana(room: InternalRoom): CardInstance | undefined {
     if (!room.minorDeck.length && room.minorDiscard.length) {
       room.minorDeck = shuffle(room.minorDiscard.splice(0));
-      this.note(room, "Minor Discard was shuffled into a new Minor Deck.", "system");
+      this.writeInActionLog(room, "Minor Discard was shuffled into a new Minor Deck.", "system");
     }
     return room.minorDeck.pop();
   }
@@ -1469,16 +1444,16 @@ export class GameEngine {
     });
   }
 
-  private deployEffectCard(room: InternalRoom, player: InternalPlayer, card: CardInstance): void {
+
+  private deployMinorArcana(room: InternalRoom, player: InternalPlayer, card: CardInstance): void {
     const suit = this.catalogue.templateFor(card).suit;
     if (!suit) return;
-    if (this.canIgnoreColumnRestriction(room, player, suit)) {
+    if (this.canIgnoreColumnRestrictions(room, player, suit)) {
       player.queuedDeployments.push(card);
       this.offerQueuedDeployment(room, player);
       return;
     }
     player.field[suit].push(card);
-    this.note(room, `${player.nickname} deployed ${this.display(room, card)} to ${suit}.`, "action", player.id);
   }
 
   private offerQueuedDeployment(room: InternalRoom, player: InternalPlayer): void {
@@ -1494,7 +1469,7 @@ export class GameEngine {
     });
   }
 
-  private canIgnoreColumnRestriction(room: InternalRoom, player: InternalPlayer, suit: Suit): boolean {
+  private canIgnoreColumnRestrictions(room: InternalRoom, player: InternalPlayer, suit: Suit): boolean {
     if (this.obeliskActive(room)) return false;
     const passiveToSuit: Partial<Record<Suit, string>> = {
       Pentacles: "The Wild", Cups: "The Abyss", Swords: "The Moon", Wands: "Conquest",
@@ -1533,11 +1508,11 @@ export class GameEngine {
     else {
       const chariotOwner = room.players.find((player) => player.pantheon.some((entry) => entry.faceUp && this.isCard(room, entry.card, "The Chariot")));
       if (chariotOwner && owner && owner.id !== chariotOwner.id && source.id === chariotOwner.id) {
-        this.deployEffectCard(room, chariotOwner, card);
-        this.note(room, `${this.player(room, chariotOwner.id).nickname}'s Chariot redeployed ${template.name}.`, "effect", chariotOwner.id);
+        this.deployMinorArcana(room, chariotOwner, card);
+        this.writeInActionLog(room, `${this.player(room, chariotOwner.id).nickname}'s Chariot redeployed ${template.name}.`, "effect", chariotOwner.id);
       } else room.minorDiscard.push(card);
     }
-    this.note(room, `${template.name} was destroyed.`, "effect", source.id);
+    this.writeInActionLog(room, `${template.name} was destroyed.`, "effect", source.id);
   }
 
   private destroyBlocked(room: InternalRoom): boolean {
@@ -1551,13 +1526,14 @@ export class GameEngine {
   private hasPantheonPassive(room: InternalRoom, player: InternalPlayer, name: string): boolean {
     if (this.obeliskActive(room)) return false;
     return player.pantheon.some((entry) => entry.faceUp && this.isCard(room, entry.card, name)) ||
-      player.passiveUntilRoundEnd.some((effect) => normalizeName(effect.split(":")[0] ?? "") === normalizeName(name));
+      player.passiveUntilRoundEnd.some((effect) => normalizeCardName(effect.split(":")[0] ?? "") === normalizeCardName(name));
   }
 
   private isCard(room: InternalRoom, card: CardInstance, name: string): boolean {
-    return normalizeName(this.catalogue.templateFor(card).name) === normalizeName(name);
+    return normalizeCardName(this.catalogue.templateFor(card).name) === normalizeCardName(name);
   }
 
+  // TODO: Redo this
   private isProtectedFool(room: InternalRoom, card: CardInstance): boolean {
     if (!this.isCard(room, card, "The Fool")) return false;
     return room.players.some((player) => player.commander?.instanceId === card.instanceId ||
@@ -1603,7 +1579,7 @@ export class GameEngine {
     for (const card of [...room.minorDiscard]) {
       if (this.catalogue.templateFor(card).rank === rank) {
         room.minorDiscard.splice(room.minorDiscard.indexOf(card), 1);
-        this.deployEffectCard(room, player, card);
+        this.deployMinorArcana(room, player, card);
       }
     }
   }
@@ -1658,7 +1634,7 @@ export class GameEngine {
     return template.cardType === "Major Arcana" ? `${template.number}${template.isClassic ? "" : "'"} ${template.name}` : `${template.name} of ${template.suit}`;
   }
 
-  private requireTurn(room: InternalRoom, player: InternalPlayer): void {
+  private requireBattlePhaseTurn(room: InternalRoom, player: InternalPlayer): void {
     this.requirePhase(room, "BATTLE_PHASE");
     if (room.activePlayerId !== player.id) throw new Error("It is not your Battle Phase turn.");
     if (room.prompts.has(player.id)) throw new Error("Answer your pending card prompt before taking another action.");
@@ -1689,11 +1665,12 @@ export class GameEngine {
     return [...this.rooms.values()].find((room) => room.players.some((player) => player.id === playerId));
   }
 
-  private note(room: InternalRoom, message: string, kind: ActionLogEntry["kind"], playerId?: string): void {
+  private writeInActionLog(room: InternalRoom, message: string, kind: ActionLogEntry["kind"], playerId?: string): void {
     room.log.push({ id: makeId(), at: Date.now(), message, kind, playerId });
     room.log = room.log.slice(-200);
   }
 
+  // TODO: Removable?
   private touchRoom(room: InternalRoom, now = Date.now()): void {
     room.lastActivityAt = now;
   }

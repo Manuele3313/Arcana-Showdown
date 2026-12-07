@@ -16,7 +16,7 @@ export function WaitingRoom({
   const mine = state.players.find((player) => player.id === playerId);
   const isHost = state.hostId === playerId;
   const allReady =
-    state.players.length === state.targetPlayers &&
+    state.players.length === state.numberOfPlayers &&
     state.players.every((player) => player.ready && player.connected);
   const copyCode = async () => {
     await navigator.clipboard.writeText(state.roomCode);
@@ -31,7 +31,7 @@ export function WaitingRoom({
           <h2>Waiting Room</h2>
         </div>
         <span className="waiting-count">
-          <Users size={16} /> {state.players.length} / {state.targetPlayers}
+          <Users size={16} /> {state.players.length} / {state.numberOfPlayers}
         </span>
       </div>
       <div className="room-code-card">
@@ -94,7 +94,7 @@ export function WaitingRoom({
         <small>
           {allReady
             ? "All players are ready."
-            : `Waiting for ${state.targetPlayers - state.players.length} player(s) and all ready checks.`}
+            : `Waiting for ${state.numberOfPlayers - state.players.length} player(s) and all ready checks.`}
         </small>
       </div>
     </section>

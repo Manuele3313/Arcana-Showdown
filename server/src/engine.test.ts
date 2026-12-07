@@ -107,7 +107,7 @@ test("Fate changes the Commander only after a hand card is selected", () => {
   room.activePlayerId = playerId;
 
   assert.throws(
-    () => engine.act(playerId, { type: "activate-fate", cardInstanceId: "not-in-hand" }),
+    () => engine.act(playerId, { type: "resolve-fate", cardInstanceId: "not-in-hand" }),
     /no longer available/,
   );
   assert.equal(player.commander, oldCommander);
@@ -115,7 +115,7 @@ test("Fate changes the Commander only after a hand card is selected", () => {
   assert.deepEqual(room.majorDiscard, []);
 
   engine.act(playerId, {
-    type: "activate-fate",
+    type: "resolve-fate",
     cardInstanceId: selectedCommander.instanceId,
   });
 

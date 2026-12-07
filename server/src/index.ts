@@ -148,10 +148,10 @@ io.on("connection", (socket) => {
     }
   });
 
-  socket.on("room:create", ({ targetPlayers, isPublic }) => {
+  socket.on("room:create", ({ numberOfPlayers, isPublic }) => {
     try {
       const playerId = requirePlayer(socket.id);
-      const room = engine.createRoom(playerId, targetPlayers, isPublic);
+      const room = engine.createRoom(playerId, numberOfPlayers, isPublic);
       socket.join(room.code);
       sendRoomState(room.code);
     } catch (error) { fail(socket.id, error); }

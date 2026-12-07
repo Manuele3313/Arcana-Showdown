@@ -1,7 +1,7 @@
 export const SUITS = ["Pentacles", "Cups", "Swords", "Wands"] as const;
 export type Suit = (typeof SUITS)[number];
 export type DestinySide = "FATE" | "DOOM";
-export type MajorEffectType = "instant" | "distortion" | "pantheon" | "passive";
+export type MajorEffectType = "instant" | "distortion" | "pantheon" | "resolve-passive";
 export type GamePhase =
   | "WAITING"
   | "MULLIGAN"
@@ -55,7 +55,7 @@ export interface PlayerState {
   field: Record<Suit, CardInstance[]>;
   playedMinor: PlayedMinor[];
   resolvedKingsCount: number;
-  roundBonusPoints: number;
+  extraRoundPoints: number;
   columnsPlayed: Suit[];
   resolvedDoom: boolean;
   mulliganDone: boolean;
@@ -106,7 +106,7 @@ export interface GameState {
   roomCode: string;
   hostId: string;
   status: "waiting" | "playing" | "finished";
-  targetPlayers: 2 | 3 | 4;
+  numberOfPlayers: 2 | 3 | 4;
   isPublic: boolean;
   phase: GamePhase;
   preparationStage: "deploy" | "commander";
@@ -141,14 +141,14 @@ export interface GameState {
 export interface RoomSummary {
   code: string;
   hostNickname: string;
-  targetPlayers: 2 | 3 | 4;
+  numberOfPlayers: 2 | 3 | 4;
   playerCount: number;
   isPublic: boolean;
 }
 
 export interface ClientToServerEvents {
   "session:join": (data: { sessionToken: string; nickname: string }) => void;
-  "room:create": (data: { targetPlayers: 2 | 3 | 4; isPublic: boolean }) => void;
+  "room:create": (data: { numberOfPlayers: 2 | 3 | 4; isPublic: boolean }) => void;
   "room:join": (data: { code: string }) => void;
   "room:leave": () => void;
   "room:ready": (data: { ready: boolean }) => void;
@@ -161,13 +161,15 @@ export type GameAction =
   | { type: "mulligan"; keep: boolean }
   | { type: "doom"; resolve: boolean }
   | { type: "choose-commander"; cardInstanceId: string | null }
+  //TODO: Remove "force"
   | { type: "end-turn"; force?: boolean }
   | { type: "play-column"; suit: Suit }
-  | { type: "resolve-minor"; cardInstanceId: string; targetCardId?: string; targetPlayerId?: string; targetSuit?: Suit; targetColumn?: Suit; choice?: string; selectedCardIds?: string[] }
+  | { type: "resolve-minor-arcana-arcana"; cardInstanceId: string; targetCardId?: string; targetPlayerId?: string; targetSuit?: Suit; targetColumn?: Suit; choice?: string; selectedCardIds?: string[] }
   | { type: "resolve-instant"; targetCardId?: string; targetPlayerId?: string; targetSuit?: Suit; targetColumn?: Suit; choice?: string; cardInstanceId?: string; replacementCardInstanceId?: string; turnOrder?: string[]; selectedCardIds?: string[] }
   | { type: "resolve-pantheon"; cardInstanceId: string; targetCardId?: string; targetPlayerId?: string; targetSuit?: Suit; targetColumn?: Suit; choice?: string; selectedCardIds?: string[] }
-  | { type: "activate-fate"; cardInstanceId: string }
-  | { type: "passive"; ability: string; targetCardId?: string; targetPlayerId?: string; targetSuit?: Suit; targetColumn?: Suit; choice?: string; selectedCardIds?: string[]; cardInstanceId?: string }
+  | { type: "resolve-fate"; cardInstanceId: string }
+  | { type: "resolve-passive"; ability: string; targetCardId?: string; targetPlayerId?: string; targetSuit?: Suit; targetColumn?: Suit; choice?: string; selectedCardIds?: string[]; cardInstanceId?: string }
+  // TODO: Remove "prompt-response"?
   | { type: "prompt-response"; promptId: string; value: string | string[] };
 
 export interface ServerToClientEvents {
@@ -179,7 +181,7 @@ export interface ServerToClientEvents {
   "cards:catalogue": (templates: Record<string, CardTemplate>) => void;
 }
 
-export const PANTHEON_TARGET: Record<2 | 3 | 4, number> = { 2: 5, 3: 4, 4: 3 };
+export const CARDS_IN_PANTHEON_TO_WIN: Record<2 | 3 | 4, number> = { 2: 5, 3: 4, 4: 3 };
 export const SUIT_COLUMNS = SUITS;
 
 export function isSuit(value: unknown): value is Suit {

@@ -15,7 +15,7 @@ interface CsvRow {
   Card_Type?: string;
   Minor_Arcana_Suit?: string;
 }
-
+// TODO: Name of CardCatalogue needs to be changed. Same as "Templates"
 export interface CardCatalogue {
   templates: Record<string, CardTemplate>;
   majorTemplates: CardTemplate[];
@@ -29,7 +29,7 @@ const clean = (value: string | undefined): string | null => {
   return result ? result : null;
 };
 
-export function loadCatalogue(filePath = fileURLToPath(new URL("./ShowdownCards.csv", import.meta.url))): CardCatalogue {
+export function loadCardsfromCSV(filePath = fileURLToPath(new URL("./ShowdownCards.csv", import.meta.url))): CardCatalogue {
   const text = readFileSync(filePath, "utf8").replace(/^\uFEFF/, "");
   const rows = parse(text, { columns: true, skip_empty_lines: true, trim: false }) as CsvRow[];
   const templates: Record<string, CardTemplate> = {};
@@ -85,6 +85,7 @@ export function loadCatalogue(filePath = fileURLToPath(new URL("./ShowdownCards.
         name: side,
         number: 0,
         cardType,
+        // TODO: can we remove the "InstantEffect" or is it necessary?
         instantEffect: clean(row.Destiny_Card_Effect),
         distortionEffect: null,
         pantheonEffect: null,
@@ -112,7 +113,7 @@ export function loadCatalogue(filePath = fileURLToPath(new URL("./ShowdownCards.
   };
 }
 
-export function createDeck(catalogue: CardCatalogue): { major: CardInstance[]; minor: CardInstance[] } {
+export function createDecks(catalogue: CardCatalogue): { major: CardInstance[]; minor: CardInstance[] } {
   const major = catalogue.majorTemplates.map((template, index) => ({ instanceId: `major-copy-${index + 1}`, templateId: template.id }));
   const minor: CardInstance[] = [];
   for (const template of catalogue.minorTemplates) {
@@ -121,14 +122,15 @@ export function createDeck(catalogue: CardCatalogue): { major: CardInstance[]; m
       minor.push({ instanceId: `${template.id}-${copy + 1}`, templateId: template.id });
     }
   }
-  if (major.length !== 44 || minor.length !== 52) throw new Error(`Deck construction failed: ${major.length} major, ${minor.length} minor`);
+  if (major.length !== 44 || minor.length !== 52) throw new Error(`Decks construction failed: ${major.length} major, ${minor.length} minor`);
   return { major, minor };
 }
 
 export function shuffle<T>(items: T[]): T[] {
-  for (let index = items.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
-    [items[index], items[swapIndex]] = [items[swapIndex]!, items[index]!];
+  // https://en.wikipedia.org/wiki/Fisher%E2%80%93Yates_shuffle
+  for (let i = items.length - 1; i > 0; i -= 1) {
+    const swapIndex = Math.floor(Math.random() * (i + 1));
+    [items[i], items[swapIndex]] = [items[swapIndex]!, items[i]!];
   }
   return items;
 }

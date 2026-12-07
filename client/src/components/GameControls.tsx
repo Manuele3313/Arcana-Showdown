@@ -196,7 +196,7 @@ export function GameControls({
                 }
                 onClick={() =>
                   beginTargetSelection(
-                    "passive",
+                    "resolve-passive",
                     "",
                     "The Hanged Man",
                     "Destroy Minor Arcana in your Field to gain 2 points for each.",
@@ -228,7 +228,7 @@ export function GameControls({
                   onClick={() => {
                     if (promptChoices[0])
                       emit({
-                        type: "activate-fate",
+                        type: "resolve-fate",
                         cardInstanceId: promptChoices[0],
                       });
                     setFateSelectionOpen(false);

@@ -132,10 +132,10 @@ export function LobbyPage({
                     <div className="room-info">
                       <strong>{room.hostNickname}'s table</strong>
                       <small>
-                        {room.playerCount}/{room.targetPlayers} players ·{" "}
-                        {room.targetPlayers === 2
+                        {room.playerCount}/{room.numberOfPlayers} players ·{" "}
+                        {room.numberOfPlayers === 2
                           ? 5
-                          : room.targetPlayers === 3
+                          : room.numberOfPlayers === 3
                             ? 4
                             : 3}{" "}
                         Pantheon to win
@@ -145,7 +145,7 @@ export function LobbyPage({
                     <button
                       className="button button-small button-secondary"
                       disabled={
-                        !loggedIn || room.playerCount >= room.targetPlayers
+                        !loggedIn || room.playerCount >= room.numberOfPlayers
                       }
                       onClick={() =>
                         socket?.emit("room:join", { code: room.code })
@@ -176,7 +176,7 @@ export function LobbyPage({
             setIsPublic={setIsPublic}
             onClose={() => setCreateOpen(false)}
             onCreate={() => {
-              socket?.emit("room:create", { targetPlayers: target, isPublic });
+              socket?.emit("room:create", { numberOfPlayers: target, isPublic });
               setCreateOpen(false);
             }}
           />

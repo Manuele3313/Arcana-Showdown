@@ -1,6 +1,6 @@
 import type { Suit } from "@arcana-showdown/shared";
 
-export type EffectSource = "instant" | "pantheon" | "minor" | "passive";
+export type EffectSource = "instant" | "pantheon" | "minor" | "resolve-passive";
 export type EffectTargetMode =
   | "opponent"
   | "columns"

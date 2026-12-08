@@ -90,10 +90,10 @@ export function GameDialogs({
   setUnresolvedModal,
   onLeave,
 }: GameDialogsProps) {
-  const fieldCardsFor = (player: { field: Record<Suit, CardInstance[]> }) =>
-    SUITS.flatMap((suit) => player.field[suit].map((card) => ({ card, suit })));
-  const fieldCountFor = (player: { field: Record<Suit, CardInstance[]> }) =>
-    SUITS.reduce((count, suit) => count + player.field[suit].length, 0);
+  const fieldColumnsCardsFor = (player: { fieldColumns: Record<Suit, CardInstance[]> }) =>
+    SUITS.flatMap((suit) => player.fieldColumns[suit].map((card) => ({ card, suit })));
+  const fieldColumnsCountFor = (player: { fieldColumns: Record<Suit, CardInstance[]> }) =>
+    SUITS.reduce((count, suit) => count + player.fieldColumns[suit].length, 0);
   const renderTargetCard = (card: CardInstance, onSelect: () => void) => (
     <div className="effect-target-card" key={card.instanceId}>
       <CardSprite
@@ -215,12 +215,12 @@ export function GameDialogs({
                       >
                         <strong>{suit}</strong>
                         <span>
-                          {opponent.field[suit].length} card
-                          {opponent.field[suit].length === 1 ? "" : "s"}
+                          {opponent.fieldColumns[suit].length} card
+                          {opponent.fieldColumns[suit].length === 1 ? "" : "s"}
                         </span>
                       </button>
                       <div className="effect-column-cards">
-                        {opponent.field[suit].map((card) => (
+                        {opponent.fieldColumns[suit].map((card) => (
                           <CardSprite
                             key={card.instanceId}
                             template={template(card)}
@@ -289,10 +289,10 @@ export function GameDialogs({
         );
       }
       case "justice": {
-        const localFieldCount = local ? fieldCountFor(local) : 0;
+        const localfieldColumnsCount = local ? fieldColumnsCountFor(local) : 0;
         const groups = opponentCardGroups(visiblePantheonCard);
         const eligible = groups.filter(
-          ({ opponent }) => fieldCountFor(opponent) > localFieldCount,
+          ({ opponent }) => fieldColumnsCountFor(opponent) > localfieldColumnsCount,
         );
         return eligible.length ? (
           <div className="effect-target-groups">
@@ -314,7 +314,7 @@ export function GameDialogs({
           </div>
         ) : (
           <p className="modal-intro">
-            No opponent has more Minor Arcana in their Field and a visible
+            No opponent has more Minor Arcana in their fieldColumns and a visible
             Pantheon card to target.
           </p>
         );
@@ -466,7 +466,7 @@ export function GameDialogs({
       case "field":
         return local ? (
           <div className="effect-target-cards">
-            {fieldCardsFor(local).map(({ card }) =>
+            {fieldColumnsCardsFor(local).map(({ card }) =>
               cardOption(card, () =>
                 chooseCard(card, { targetCardId: card.instanceId }),
               ),
@@ -474,15 +474,15 @@ export function GameDialogs({
           </div>
         ) : null;
       case "own-field-multi": {
-        const cards = local ? fieldCardsFor(local) : [];
+        const cards = local ? fieldColumnsCardsFor(local) : [];
         const countRequired = selection.name === "The Devil" ? 3 : 1;
         const max = selection.name === "The Devil" ? 3 : cards.length;
         return (
           <>
             <p className="modal-intro">
               {selection.name === "The Devil"
-                ? "Select exactly three Minor Arcana in your Field."
-                : "Select Minor Arcana in your Field to destroy."}
+                ? "Select exactly three Minor Arcana in your fieldColumns."
+                : "Select Minor Arcana in your fieldColumns to destroy."}
             </p>
             <div className="effect-target-cards">
               {cards.map(({ card }) =>
@@ -513,7 +513,7 @@ export function GameDialogs({
       }
       case "opponents-field-multi": {
         const cards = opponents.flatMap((opponent) =>
-          fieldCardsFor(opponent).map(({ card, suit }) => ({
+          fieldColumnsCardsFor(opponent).map(({ card, suit }) => ({
             card,
             suit,
             opponent,
@@ -522,7 +522,7 @@ export function GameDialogs({
         return (
           <>
             <p className="modal-intro">
-              Select up to two Minor Arcana in opponents' Fields.
+              Select up to two Minor Arcana in opponents' fieldColumnss.
             </p>
             <div className="effect-target-groups">
               {opponents.map((opponent) => {
@@ -569,10 +569,10 @@ export function GameDialogs({
           return local ? (
             <>
               <p className="modal-intro">
-                Choose a Minor Arcana in your Field to move.
+                Choose a Minor Arcana in your fieldColumns to move.
               </p>
               <div className="effect-target-cards">
-                {fieldCardsFor(local).map(({ card }) =>
+                {fieldColumnsCardsFor(local).map(({ card }) =>
                   cardOption(card, () =>
                     setPendingTargetSelection({
                       ...selection,
@@ -592,7 +592,7 @@ export function GameDialogs({
             <div className="effect-column-options">
               {SUITS.filter(
                 (suit) =>
-                  !local?.field[suit].some(
+                  !local?.fieldColumns[suit].some(
                     (card) => card.instanceId === selection.selectedCardId,
                   ),
               ).map((suit) => (
@@ -629,21 +629,6 @@ export function GameDialogs({
                 <small>Choose this suit</small>
               </button>
             ))}
-          </div>
-        );
-      case "wrath":
-        return (
-          <div className="effect-target-opponents">
-            <button
-              type="button"
-              className="opponent-card"
-              onClick={() =>
-                resolveTargetSelection(selection, { choice: "destroy" })
-              }
-            >
-              <strong>Destroy your hand</strong>
-              <small>Destroy all Major Arcana in your hand for points.</small>
-            </button>
           </div>
         );
     }
@@ -718,48 +703,6 @@ export function GameDialogs({
                   );
                 })}
               </div>
-            ) : prompt.type === "scry" ? (
-              <>
-                <div className="scry-options">
-                  {prompt.options?.map((option) => (
-                    <button
-                      className={`scry-option ${promptChoices.includes(option.id) ? "scry-option-selected" : ""}`}
-                      onClick={() => {
-                        const count = Number(prompt.data?.choiceCount ?? 1);
-                        setPromptChoices((current) =>
-                          current.includes(option.id)
-                            ? current.filter((id) => id !== option.id)
-                            : current.length < count
-                              ? [...current, option.id]
-                              : current,
-                        );
-                      }}
-                      key={option.id}
-                    >
-                      <b>{option.label}</b>
-                      <small>{option.detail ?? "No effect"}</small>
-                    </button>
-                  ))}
-                </div>
-                <div className="modal-actions">
-                  <button
-                    className="button button-primary"
-                    disabled={
-                      promptChoices.length !==
-                      Math.min(
-                        Number(prompt.data?.choiceCount ?? 1),
-                        prompt.options?.length ?? 0,
-                      )
-                    }
-                    onClick={() => {
-                      submitPrompt(promptChoices);
-                      setPromptChoices([]);
-                    }}
-                  >
-                    Deploy selected
-                  </button>
-                </div>
-              </>
             ) : (
               <>
                 <div className="prompt-options">
@@ -945,10 +888,10 @@ export function GameDialogs({
               "justice",
               "pantheon-pair",
               "discard",
-              "field",
-              "own-field-multi",
-              "opponents-field-multi",
-              "move-field-card",
+              "fieldColumns",
+              "own-fieldColumns-multi",
+              "opponents-fieldColumns-multi",
+              "move-fieldColumns-card",
             ].includes(pendingTargetSelection.mode)}
           >
             <p className="modal-intro">{pendingTargetSelection.effect}</p>

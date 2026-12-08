@@ -60,7 +60,6 @@ function effectTargetMode(
     if (key === "theempress") return "hand-multi";
     if (key === "thehangedman") return "field";
     if (key === "mind" || key === "temperance") return "discard";
-    if (key === "wrath") return "wrath";
   } else {
     if (key === "theworld") return "world";
     if (key === "theabyss" || key === "envy") return "opponent";
@@ -452,7 +451,7 @@ export function GamePage({
     player: GameState["players"][number] | GameState["localPlayer"],
   ): PlayerBoardState => {
     const fieldScore = (suit: Suit) => {
-      const cards = player.field[suit];
+      const cards = player.fieldColumns[suit];
       const baseScore = cards.reduce(
         (sum, card) => sum + (templates[card.templateId]?.number ?? 0),
         0,
@@ -520,10 +519,10 @@ export function GamePage({
         }
         return card;
       }),
-      pentacles: player.field.Pentacles.map((card) => toBoardCard(card)),
-      cups: player.field.Cups.map((card) => toBoardCard(card)),
-      swords: player.field.Swords.map((card) => toBoardCard(card)),
-      wands: player.field.Wands.map((card) => toBoardCard(card)),
+      pentacles: player.fieldColumns.Pentacles.map((card) => toBoardCard(card)),
+      cups: player.fieldColumns.Cups.map((card) => toBoardCard(card)),
+      swords: player.fieldColumns.Swords.map((card) => toBoardCard(card)),
+      wands: player.fieldColumns.Wands.map((card) => toBoardCard(card)),
       pantheon,
       fieldScores: {
         Pentacles: fieldScore("Pentacles"),
@@ -538,7 +537,7 @@ export function GamePage({
     player: GameState["players"][number] | GameState["localPlayer"],
     cardId: string,
   ) => SUITS.find((suit) =>
-    player.field[suit].some((card) => card.instanceId === cardId),
+    player.fieldColumns[suit].some((card) => card.instanceId === cardId),
   );
   const renderBoardCard = (
     card: CardData,
@@ -763,7 +762,7 @@ export function GamePage({
         </button>
       );
     }
-    const cards = local?.field[suit] ?? [];
+    const cards = local?.fieldColumns[suit] ?? [];
     return canAct && cards.length > 0 ? (
       <button
         className="play-column-button"

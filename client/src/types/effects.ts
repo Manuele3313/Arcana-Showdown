@@ -16,8 +16,7 @@ export type EffectTargetMode =
   | "own-field-multi"
   | "opponents-field-multi"
   | "move-field-card"
-  | "suit"
-  | "wrath";
+  | "suit";
 
 export interface PendingTargetSelection {
   source: EffectSource;

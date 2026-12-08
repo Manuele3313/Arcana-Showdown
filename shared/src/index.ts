@@ -52,7 +52,7 @@ export interface PlayerState {
   commanderInstantLocked: boolean;
   destinySide: DestinySide;
   pantheon: PantheonCard[];
-  field: Record<Suit, CardInstance[]>;
+  fieldColumns: Record<Suit, CardInstance[]>;
   playedMinor: PlayedMinor[];
   resolvedKingsCount: number;
   extraRoundPoints: number;
@@ -67,7 +67,7 @@ export interface PlayerState {
 export interface PendingPrompt {
   id: string;
   playerId: string;
-  type: "column" | "choice" | "target" | "scry" | "turn-order" | "commander";
+  type: "column" | "choice" | "target" | "turn-order" | "commander";
   title: string;
   options?: Array<{ id: string; label: string; detail?: string }>;
   data?: Record<string, unknown>;
@@ -164,7 +164,7 @@ export type GameAction =
   //TODO: Remove "force"
   | { type: "end-turn"; force?: boolean }
   | { type: "play-column"; suit: Suit }
-  | { type: "resolve-minor-arcana-arcana"; cardInstanceId: string; targetCardId?: string; targetPlayerId?: string; targetSuit?: Suit; targetColumn?: Suit; choice?: string; selectedCardIds?: string[] }
+  | { type: "resolve-minor-arcana"; cardInstanceId: string; targetCardId?: string; targetPlayerId?: string; targetSuit?: Suit; targetColumn?: Suit; choice?: string; selectedCardIds?: string[] }
   | { type: "resolve-instant"; targetCardId?: string; targetPlayerId?: string; targetSuit?: Suit; targetColumn?: Suit; choice?: string; cardInstanceId?: string; replacementCardInstanceId?: string; turnOrder?: string[]; selectedCardIds?: string[] }
   | { type: "resolve-pantheon"; cardInstanceId: string; targetCardId?: string; targetPlayerId?: string; targetSuit?: Suit; targetColumn?: Suit; choice?: string; selectedCardIds?: string[] }
   | { type: "resolve-fate"; cardInstanceId: string }

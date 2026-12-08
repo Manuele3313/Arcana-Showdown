@@ -29,7 +29,7 @@ const clean = (value: string | undefined): string | null => {
   return result ? result : null;
 };
 
-export function loadCardsfromCSV(filePath = fileURLToPath(new URL("./ShowdownCards.csv", import.meta.url))): CardCatalogue {
+export function loadCardsfromCSV(filePath = fileURLToPath(new URL("./ArcanaShowdownCards.csv", import.meta.url))): CardCatalogue {
   const text = readFileSync(filePath, "utf8").replace(/^\uFEFF/, "");
   const rows = parse(text, { columns: true, skip_empty_lines: true, trim: false }) as CsvRow[];
   const templates: Record<string, CardTemplate> = {};

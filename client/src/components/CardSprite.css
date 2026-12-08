@@ -337,41 +337,6 @@
 .prompt-options .button {
   justify-content: flex-start;
 }
-.scry-options {
-  max-height: min(55vh,480px);
-  overflow: auto;
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 6px;
-  margin-top: 12px;
-  padding-right: 3px;
-}
-.scry-option {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-height: 48px;
-  padding: 8px;
-  border: 1px solid #ffffff16;
-  border-radius: 7px;
-  background: #060d1e;
-  color: #e5dfcf;
-  text-align: left;
-}
-.scry-option b {
-  font-size: 9px;
-}
-.scry-option small {
-  color: #9ea7ba;
-  font-size: 7px;
-  line-height: 1.4;
-}
-.scry-option-selected {
-  border-color: var(--gold);
-  background: #d4af371c;
-  box-shadow: 0 0 9px #d4af3723;
-}
 .warning-copy {
   color: #e0d8c7;
   font-size: 12px;

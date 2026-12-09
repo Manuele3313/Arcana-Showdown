@@ -73,7 +73,7 @@
   padding: 24px 12px 19px;
   text-align: center;
   color: #555e73;
-  letter-spacing: .18em;
+  letter-spacing: 0.18em;
   font-size: 9px;
 }
 .lobby-page {
@@ -81,7 +81,7 @@
   margin: 27px auto 0;
   flex: 1;
 }
-.lobby-ready-buttons{
+.lobby-ready-buttons {
   display: flex;
   gap: 1rem;
 }
@@ -90,11 +90,12 @@
   padding: 42px clamp(24px, 6vw, 72px);
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(212,175,55,.3);
+  border: 1px solid rgba(212, 175, 55, 0.3);
   border-radius: 20px;
-  background: radial-gradient(ellipse at 80% 45%, #1d2d5b 0, #101a37 35%,
-    #0b1329 75%);
-  box-shadow: 0 30px 90px #0005, inset 0 0 75px #091229aa;
+  background: radial-gradient(ellipse at 80% 45%, #1d2d5b 0, #101a37 35%, #0b1329 75%);
+  box-shadow:
+    0 30px 90px #0005,
+    inset 0 0 75px #091229aa;
 }
 .hero-copy {
   position: relative;
@@ -106,14 +107,16 @@
   color: var(--gold);
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: .18em;
+  letter-spacing: 0.18em;
   display: flex;
   align-items: center;
   gap: 7px;
 }
 .hero h1 {
-  font: 500 clamp(30px, 5vw, 48px)/1.17 Cinzel, serif;
-  letter-spacing: -.035em;
+  font:
+    500 clamp(30px, 5vw, 48px)/1.17 Cinzel,
+    serif;
+  letter-spacing: -0.035em;
   margin: 16px 0 12px;
   color: #f3eeda;
 }
@@ -131,7 +134,7 @@
 .hero-stars {
   position: absolute;
   color: #ddbd5d;
-  opacity: .56;
+  opacity: 0.56;
   letter-spacing: 1.5rem;
   font-size: 19px;
   top: 32px;
@@ -152,7 +155,9 @@
   border: 1px solid #d4af3799;
   border-radius: 11px;
   background: linear-gradient(145deg, #1d2b53, #091127);
-  box-shadow: 0 20px 40px #0008, inset 0 0 28px #d4af3712;
+  box-shadow:
+    0 20px 40px #0008,
+    inset 0 0 28px #d4af3712;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -166,8 +171,10 @@
   text-shadow: 0 0 18px #e6ca7666;
 }
 .hero-card small {
-  font: 10px Cinzel, serif;
-  letter-spacing: .1em;
+  font:
+    10px Cinzel,
+    serif;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 .hero-card-0 {
@@ -203,9 +210,9 @@
   border-color: #d4af371c;
 }
 .glass-panel {
-  border: 1px solid rgba(212,175,55,.18);
+  border: 1px solid rgba(212, 175, 55, 0.18);
   border-radius: 16px;
-  background: linear-gradient(145deg, rgba(17,29,64,.82), rgba(10,17,40,.85));
+  background: linear-gradient(145deg, rgba(17, 29, 64, 0.82), rgba(10, 17, 40, 0.85));
   box-shadow: 0 16px 50px #0002;
   backdrop-filter: blur(14px);
 }
@@ -220,7 +227,7 @@
   color: #f3e5ab;
   font-size: 12px;
   font-weight: 600;
-  transition: .16s ease;
+  transition: 0.16s ease;
   white-space: nowrap;
 }
 .button-primary {
@@ -272,7 +279,9 @@
 .public-rooms h2,
 .waiting-room h2,
 .resume-panel h2 {
-  font: 500 21px Cinzel, serif;
+  font:
+    500 21px Cinzel,
+    serif;
   color: #f0e8ce;
   margin: 9px 0 5px;
 }
@@ -320,7 +329,7 @@
 }
 .matchmaking-grid {
   display: grid;
-  grid-template-columns: .85fr 1.15fr;
+  grid-template-columns: 0.85fr 1.15fr;
   gap: 17px;
   margin: 20px 0 0;
 }
@@ -332,8 +341,10 @@
 .code-input-row input {
   max-width: 122px;
   text-align: center;
-  font: 600 18px Cinzel, serif;
-  letter-spacing: .18em;
+  font:
+    600 18px Cinzel,
+    serif;
+  letter-spacing: 0.18em;
 }
 .or-line {
   position: relative;
@@ -369,7 +380,7 @@
   align-items: center;
   gap: 5px;
   font-size: 9px;
-  letter-spacing: .12em;
+  letter-spacing: 0.12em;
   color: #78d6a9;
   border: 1px solid #55c7923d;
   border-radius: 20px;
@@ -421,8 +432,10 @@
 }
 .room-code {
   color: #dfca79;
-  font: 600 12px Cinzel, serif;
-  letter-spacing: .12em;
+  font:
+    600 12px Cinzel,
+    serif;
+  letter-spacing: 0.12em;
 }
 .empty-state {
   display: flex;
@@ -446,7 +459,7 @@
 }
 .steps-row {
   display: grid;
-  grid-template-columns: repeat(3,1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 20px;
   margin-top: 18px;
 }
@@ -460,12 +473,16 @@
   left: 0;
   top: 12px;
   color: var(--gold);
-  font: 500 17px Cinzel,serif;
+  font:
+    500 17px Cinzel,
+    serif;
 }
 .step-card h3 {
   margin: 0 0 6px;
-  font: 500 13px Cinzel,serif;
-  color: #e5ddbF;
+  font:
+    500 13px Cinzel,
+    serif;
+  color: #e5ddbf;
 }
 .step-card p {
   margin: 0;
@@ -474,7 +491,7 @@
   line-height: 1.65;
 }
 .waiting-room {
-  width: min(690px,100%);
+  width: min(690px, 100%);
   margin: 24px auto;
   padding: 23px;
 }
@@ -498,13 +515,15 @@
 .room-code-card small {
   color: var(--muted);
   font-size: 9px;
-  letter-spacing: .16em;
+  letter-spacing: 0.16em;
 }
 .room-code-card strong {
   flex: 1;
   color: var(--champagne);
-  font: 600 27px Cinzel,serif;
-  letter-spacing: .23em;
+  font:
+    600 27px Cinzel,
+    serif;
+  letter-spacing: 0.23em;
 }
 .lobby-player-list {
   border-top: 1px solid #ffffff14;
@@ -544,7 +563,7 @@
   text-align: right;
 }
 .resume-panel {
-  width: min(600px,calc(100% - 40px));
+  width: min(600px, calc(100% - 40px));
   margin: 50px auto;
   padding: 24px;
   text-align: center;
@@ -570,20 +589,23 @@
   opacity: 0;
 }
 .modal-card {
-  width: min(510px,100%);
-  max-height: min(84vh,900px);
+  width: min(510px, 100%);
+  max-height: min(84vh, 900px);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   padding: 22px;
   border: 1px solid #d4af3754;
   border-radius: 15px;
-  background: linear-gradient(145deg,#142147,#091126);
+  background: linear-gradient(145deg, #142147, #091126);
   box-shadow: 0 25px 100px #000a;
   opacity: 1;
   translate: 0 0;
   scale: 1;
-  transition: opacity 0.18s ease-out, translate 0.18s ease-out, scale 0.18s ease-out;
+  transition:
+    opacity 0.18s ease-out,
+    translate 0.18s ease-out,
+    scale 0.18s ease-out;
 }
 @starting-style {
   .modal-card {
@@ -629,7 +651,9 @@
 .modal-title h2 {
   margin: 0;
   color: #f2e8c8;
-  font: 500 19px Cinzel,serif;
+  font:
+    500 19px Cinzel,
+    serif;
 }
 .modal-intro {
   color: var(--muted);
@@ -641,12 +665,12 @@
   margin: 16px 0 8px;
   color: #bdab69;
   font-size: 9px;
-  letter-spacing: .14em;
+  letter-spacing: 0.14em;
   font-weight: 700;
 }
 .choice-cards {
   display: grid;
-  grid-template-columns: repeat(3,1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
 .choice-card {
@@ -715,7 +739,9 @@
 }
 .rule-summary h3 {
   margin: 7px 0;
-  font: 500 16px Cinzel,serif;
+  font:
+    500 16px Cinzel,
+    serif;
   color: #eaddb5;
 }
 .rule-summary p {
@@ -735,7 +761,7 @@
 }
 .atlas-grid {
   display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
 }
 .atlas-card {
@@ -757,7 +783,9 @@
 .atlas-card b {
   display: block;
   color: #eadcaa;
-  font: 600 10px Cinzel,serif;
+  font:
+    600 10px Cinzel,
+    serif;
 }
 .atlas-card small {
   display: block;

@@ -27,8 +27,7 @@
   scrollbar-width: thin;
 }
 .command-hub {
-  grid-template-columns: minmax(135px, 1fr) minmax(82px, .55fr) minmax(190px,
-    1.35fr);
+  grid-template-columns: minmax(135px, 1fr) minmax(82px, 0.55fr) minmax(190px, 1.35fr);
   gap: 6px;
 }
 .destiny-block {
@@ -150,8 +149,7 @@
 
 @media (max-width: 1050px) and (min-width: 761px) {
   .command-hub {
-    grid-template-columns: minmax(110px, 1fr) minmax(72px, .55fr) minmax(155px,
-      1.2fr);
+    grid-template-columns: minmax(110px, 1fr) minmax(72px, 0.55fr) minmax(155px, 1.2fr);
   }
 }
 @media (max-width: 760px) {
@@ -177,7 +175,7 @@
     max-height: none;
   }
   .command-hub {
-    grid-template-columns: minmax(100px, 1fr) minmax(72px, .6fr);
+    grid-template-columns: minmax(100px, 1fr) minmax(72px, 0.6fr);
   }
   .pantheon-block {
     grid-column: 1 / -1;

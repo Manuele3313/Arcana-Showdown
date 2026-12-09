@@ -49,7 +49,7 @@
   margin-bottom: 3px;
   color: #a99854;
   font-size: 7px;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
 }
 .opponent-played {
   grid-column: 5 / 7;
@@ -296,7 +296,7 @@
 }
 .hand-play-area {
   display: grid;
-  grid-template-columns: minmax(315px, .85fr) minmax(0, 1.5fr);
+  grid-template-columns: minmax(315px, 0.85fr) minmax(0, 1.5fr);
   align-items: start;
   gap: 8px;
 }
@@ -327,7 +327,7 @@
   margin-right: -45px;
   align-items: flex-start;
   transform: translateY(42%);
-  transition: transform .16s ease;
+  transition: transform 0.16s ease;
 }
 .hand-play-area .hand-card-wrap:last-child {
   margin-right: 0;
@@ -363,7 +363,7 @@
 }
 
 .card-full-preview-container {
-  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .48));
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.48));
 }
 .card-full-preview-inner {
   border: 0;

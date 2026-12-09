@@ -18,8 +18,7 @@ const port = Number(process.env.PORT ?? 3001);
 const clientDistDir = resolve(__dirname, "../../client/dist");
 const clientIndexPath = join(clientDistDir, "index.html");
 const shouldServeClient = process.env.SERVE_CLIENT !== "false" && existsSync(clientIndexPath);
-const configuredOrigins = process.env.CLIENT_ORIGIN
-  ?.split(",")
+const configuredOrigins = process.env.CLIENT_ORIGIN?.split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
 const corsOrigin = configuredOrigins?.length
@@ -28,7 +27,11 @@ const corsOrigin = configuredOrigins?.length
     ? false
     : ["http://localhost:5173"];
 
-function log(level: "info" | "warn" | "error", event: string, data: Record<string, unknown> = {}): void {
+function log(
+  level: "info" | "warn" | "error",
+  event: string,
+  data: Record<string, unknown> = {},
+): void {
   const entry = JSON.stringify({ ts: new Date().toISOString(), level, event, ...data });
   if (level === "error") console.error(entry);
   else if (level === "warn") console.warn(entry);
@@ -75,7 +78,7 @@ if (shouldServeClient) {
       maxAge: "1h",
     }),
   );
-  app.get("*", (request, response, next) => {
+  app.get("/{*splat}", (request, response, next) => {
     if (request.path === "/health" || request.path.startsWith("/socket.io")) {
       next();
       return;
@@ -121,7 +124,11 @@ io.on("connection", (socket) => {
 
   socket.on("session:join", (data) => {
     try {
-      if (typeof data?.sessionToken !== "string" || data.sessionToken.length < 16 || !isNickname(data.nickname)) {
+      if (
+        typeof data?.sessionToken !== "string" ||
+        data.sessionToken.length < 16 ||
+        !isNickname(data.nickname)
+      ) {
         throw new Error("Enter a nickname between 1 and 24 characters.");
       }
       const previousRoom = socketPlayers.get(socket.id);
@@ -154,7 +161,9 @@ io.on("connection", (socket) => {
       const room = engine.createRoom(playerId, numberOfPlayers, isPublic);
       socket.join(room.code);
       sendRoomState(room.code);
-    } catch (error) { fail(socket.id, error); }
+    } catch (error) {
+      fail(socket.id, error);
+    }
   });
 
   socket.on("room:join", ({ code }) => {
@@ -166,7 +175,9 @@ io.on("connection", (socket) => {
       const room = engine.joinRoom(playerId, code);
       socket.join(room.code);
       sendRoomState(room.code);
-    } catch (error) { fail(socket.id, error); }
+    } catch (error) {
+      fail(socket.id, error);
+    }
   });
 
   socket.on("room:leave", () => {
@@ -177,28 +188,36 @@ io.on("connection", (socket) => {
         socket.leave(code);
         sendRoomState(code);
       }
-    } catch (error) { fail(socket.id, error); }
+    } catch (error) {
+      fail(socket.id, error);
+    }
   });
 
   socket.on("room:ready", ({ ready }) => {
     try {
       const room = engine.setReady(requirePlayer(socket.id), ready);
       sendRoomState(room.code);
-    } catch (error) { fail(socket.id, error); }
+    } catch (error) {
+      fail(socket.id, error);
+    }
   });
 
   socket.on("match:start", () => {
     try {
       const room = engine.startMatch(requirePlayer(socket.id));
       sendRoomState(room.code);
-    } catch (error) { fail(socket.id, error); }
+    } catch (error) {
+      fail(socket.id, error);
+    }
   });
 
   socket.on("game:action", (action) => {
     try {
       const room = engine.act(requirePlayer(socket.id), action);
       sendRoomState(room.code);
-    } catch (error) { fail(socket.id, error); }
+    } catch (error) {
+      fail(socket.id, error);
+    }
   });
 
   socket.on("chat:send", ({ text }) => {
@@ -206,7 +225,9 @@ io.on("connection", (socket) => {
       const { room, message } = engine.addChat(requirePlayer(socket.id), text);
       io.to(room.code).emit("chat:message", message);
       sendRoomState(room.code);
-    } catch (error) { fail(socket.id, error); }
+    } catch (error) {
+      fail(socket.id, error);
+    }
   });
 
   socket.on("disconnect", () => {
@@ -273,6 +294,7 @@ process.on("uncaughtException", (error) => {
 });
 process.on("unhandledRejection", (reason) => {
   log("error", "process.unhandled_rejection", {
-    reason: reason instanceof Error ? { message: reason.message, stack: reason.stack } : String(reason),
+    reason:
+      reason instanceof Error ? { message: reason.message, stack: reason.stack } : String(reason),
   });
 });

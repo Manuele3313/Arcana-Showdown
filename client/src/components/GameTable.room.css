@@ -119,7 +119,7 @@
   overflow: hidden;
   text-align: center;
   white-space: nowrap;
-  font-size: clamp(5px, .5vw, 7px);
+  font-size: clamp(5px, 0.5vw, 7px);
 }
 .opponent-column-cards {
   display: flex;
@@ -160,7 +160,7 @@
 .local-board {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: 40px minmax(0, .8fr);
+  grid-template-rows: 40px minmax(0, 0.8fr);
   grid-template-areas: none;
   justify-items: center;
   align-items: stretch;
@@ -215,11 +215,13 @@
 .local-round-score > span {
   font-size: 8px;
   font-weight: 700;
-  letter-spacing: .12em;
+  letter-spacing: 0.12em;
 }
 .local-round-score > strong {
   color: #fff0ad;
-  font: 700 23px/1 Cinzel, serif;
+  font:
+    700 23px/1 Cinzel,
+    serif;
   text-shadow: 0 0 12px #e2c24f66;
 }
 .command-hub,
@@ -272,7 +274,7 @@
   overflow: hidden;
   text-align: center;
   white-space: nowrap;
-  font-size: clamp(5px, .55vw, 8px);
+  font-size: clamp(5px, 0.55vw, 8px);
 }
 .local-board .suit-column > .column-heading b {
   overflow: hidden;
@@ -452,7 +454,7 @@
   margin: 0;
   align-items: center;
   transform: none;
-  transition: transform .16s ease;
+  transition: transform 0.16s ease;
 }
 .hand-play-area .hand-card-wrap:hover,
 .hand-play-area .hand-card-wrap:focus-within,

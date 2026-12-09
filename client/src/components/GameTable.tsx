@@ -2,34 +2,22 @@ import type { ReactNode } from "react";
 import { Swords } from "lucide-react";
 import type { CardInstance, GameState, Suit } from "@arcana-showdown/shared";
 import { PlayerBoard } from "./PlayerBoard";
-import type {
-  PlayerBoardProps,
-  PlayerBoardState,
-} from "../types/board";
-import type {
-  PendingTargetSelection,
-  TargetResolution,
-} from "../types/effects";
+import type { PlayerBoardProps, PlayerBoardState } from "../types/board";
+import type { PendingTargetSelection, TargetResolution } from "../types/effects";
 
 interface GameTableProps {
   state: GameState;
   screenSelectionMode: boolean;
   pendingTargetSelection: PendingTargetSelection | null;
   selectedIds: string[];
-  resolveTargetSelection: (
-    selection: PendingTargetSelection,
-    target: TargetResolution,
-  ) => void;
+  resolveTargetSelection: (selection: PendingTargetSelection, target: TargetResolution) => void;
   playerCount: number;
   opponentBoards: ReactNode;
   localBoard: PlayerBoardState | null;
   local: GameState["localPlayer"] | undefined;
   active: boolean;
   playerColorIndex: (id: string) => 1 | 2 | 3 | 4;
-  commanderHasDistortion: (
-    commander: CardInstance | null,
-    visible: boolean,
-  ) => boolean;
+  commanderHasDistortion: (commander: CardInstance | null, visible: boolean) => boolean;
   localGridArea: string;
   localRenderCard: PlayerBoardProps["renderCard"];
   localRenderZoneAction: PlayerBoardProps["renderZoneAction"];
@@ -90,10 +78,7 @@ export function GameTable({
       <div
         className={`player-mats player-mats-${playerCount}`}
         style={{
-          gridTemplateColumns:
-            playerCount === 2
-              ? "minmax(0, 1fr)"
-              : "repeat(2, minmax(0, 1fr))",
+          gridTemplateColumns: playerCount === 2 ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))",
           gridTemplateRows: "minmax(0, 1fr) auto minmax(0, 1fr)",
         }}
       >
@@ -112,10 +97,7 @@ export function GameTable({
             isLocal
             isActive={active}
             playerColor={playerColorIndex(local.id)}
-            commanderDistortionActive={commanderHasDistortion(
-              local.commander,
-              true,
-            )}
+            commanderDistortionActive={commanderHasDistortion(local.commander, true)}
             style={{ gridArea: localGridArea }}
             renderCard={localRenderCard}
             renderZoneAction={localRenderZoneAction}
@@ -137,8 +119,7 @@ export function GameTable({
                   className={`turn-player ${state.activePlayerId === id ? "turn-active" : ""}`}
                 >
                   {index + 1}.{" "}
-                  {state.players.find((player) => player.id === id)?.nickname ??
-                    "Player"}
+                  {state.players.find((player) => player.id === id)?.nickname ?? "Player"}
                 </span>
               ))
             ) : (

@@ -4,7 +4,7 @@
   max-height: 100vh;
   max-height: 100dvh;
   padding: 0;
-  grid-template-rows: minmax(0, 1fr) minmax(120px, .20fr);
+  grid-template-rows: minmax(0, 1fr) minmax(120px, 0.2fr);
 }
 .game-table {
   position: relative;
@@ -174,7 +174,7 @@
   padding: 0;
   justify-content: center;
   overflow: hidden;
-  font-size: clamp(5px, .65vw, 8px);
+  font-size: clamp(5px, 0.65vw, 8px);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -200,7 +200,7 @@
   max-width: 70%;
   padding: 2px;
   overflow: hidden;
-  font-size: clamp(4px, .45vw, 6px);
+  font-size: clamp(4px, 0.45vw, 6px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -371,7 +371,9 @@
   padding: 4px 14px;
   overflow: hidden;
   background: #0c1530ed;
-  box-shadow: 0 0 16px #0006, 0 0 12px #d4af3718;
+  box-shadow:
+    0 0 16px #0006,
+    0 0 12px #d4af3718;
   text-align: center;
   backdrop-filter: blur(8px);
 }
@@ -383,9 +385,9 @@
   border-radius: 6px;
   background: linear-gradient(135deg, #d4af3726, #d4af3710);
   color: #fae39a;
-  font-size: clamp(9px, .95vw, 12px);
+  font-size: clamp(9px, 0.95vw, 12px);
   font-weight: 800;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -402,16 +404,16 @@
   gap: 5px;
   justify-content: center;
   color: #c9ab57;
-  font-size: clamp(8px, .85vw, 11px);
-  letter-spacing: .12em;
+  font-size: clamp(8px, 0.85vw, 11px);
+  letter-spacing: 0.12em;
   font-weight: 800;
 }
-.turn-order-group > .muted{
+.turn-order-group > .muted {
   font-size: 13px;
 }
 .turn-player {
   color: #b0b8c8;
-  font-size: clamp(9px, .95vw, 12px);
+  font-size: clamp(9px, 0.95vw, 12px);
   font-weight: 600;
 }
 .turn-active {
@@ -423,8 +425,8 @@
   .game-layout {
     height: 100dvh;
     max-height: 100dvh;
-    grid-template-columns: minmax(0, 1fr) minmax(44px, .15fr);
-    grid-template-rows: minmax(0, 1fr) minmax(112px, .22fr);
+    grid-template-columns: minmax(0, 1fr) minmax(44px, 0.15fr);
+    grid-template-rows: minmax(0, 1fr) minmax(112px, 0.22fr);
     gap: 2px;
   }
   .game-table {

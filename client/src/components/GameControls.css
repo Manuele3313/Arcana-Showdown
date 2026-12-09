@@ -42,7 +42,7 @@
     font-size: 6px;
   }
   .local-board {
-    grid-template-rows: 34px 20px minmax(0, 1fr) minmax(0, .8fr) auto;
+    grid-template-rows: 34px 20px minmax(0, 1fr) minmax(0, 0.8fr) auto;
   }
   .local-player-heading {
     padding: 1px 3px;
@@ -68,7 +68,7 @@
     font-size: 14px;
   }
   .hand-play-area {
-    grid-template-columns: minmax(90px, .8fr) minmax(0, 2fr);
+    grid-template-columns: minmax(90px, 0.8fr) minmax(0, 2fr);
     gap: 2px;
   }
   .hand-play-area .hud-stat-pill {
@@ -110,7 +110,7 @@
 }
 .opponent-round-score > span {
   font-size: 5px;
-  letter-spacing: .06em;
+  letter-spacing: 0.06em;
 }
 .opponent-round-score > strong {
   font-size: 12px;
@@ -163,7 +163,7 @@
   margin: 0 0 0 -42px;
   align-items: center;
   transform-origin: bottom center;
-  transition: transform .16s ease;
+  transition: transform 0.16s ease;
 }
 .hand-play-area .hand-card-wrap:first-child {
   margin-left: 0;
@@ -184,13 +184,15 @@
   z-index: 10;
   align-self: end;
   width: 100%;
-  background: rgba(10, 17, 40, .96);
-  box-shadow: 0 0 16px rgba(0, 0, 0, .55);
+  background: rgba(10, 17, 40, 0.96);
+  box-shadow: 0 0 16px rgba(0, 0, 0, 0.55);
 }
 .local-board > .hand-banner-doom {
   background: rgba(25, 12, 18, 0.96);
   border-color: #a1516377;
-  box-shadow: 0 0 16px rgba(0, 0, 0, .55), 0 0 20px rgba(161, 81, 99, 0.2);
+  box-shadow:
+    0 0 16px rgba(0, 0, 0, 0.55),
+    0 0 20px rgba(161, 81, 99, 0.2);
 }
 
 @media (max-width: 480px) {

@@ -33,11 +33,13 @@
 }
 .opponent-round-score > span {
   font-size: 7px;
-  letter-spacing: .1em;
+  letter-spacing: 0.1em;
 }
 .opponent-round-score > strong {
   color: #f3df93;
-  font: 700 24px Cinzel, serif;
+  font:
+    700 24px Cinzel,
+    serif;
   line-height: 1.05;
 }
 .opponent-summaries {

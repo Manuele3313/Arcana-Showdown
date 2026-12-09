@@ -95,7 +95,10 @@ export interface PublicPantheonCard {
   isMinor: boolean;
 }
 
-export interface PublicPlayerState extends Omit<PlayerState, "hand" | "passiveUntilRoundEnd" | "pantheon"> {
+export interface PublicPlayerState extends Omit<
+  PlayerState,
+  "hand" | "passiveUntilRoundEnd" | "pantheon"
+> {
   handCount: number;
   roundScore: number;
   hasCommander: boolean;
@@ -164,11 +167,50 @@ export type GameAction =
   //TODO: Remove "force"
   | { type: "end-turn"; force?: boolean }
   | { type: "play-column"; suit: Suit }
-  | { type: "resolve-minor-arcana"; cardInstanceId: string; targetCardId?: string; targetPlayerId?: string; targetSuit?: Suit; targetColumn?: Suit; choice?: string; selectedCardIds?: string[] }
-  | { type: "resolve-instant"; targetCardId?: string; targetPlayerId?: string; targetSuit?: Suit; targetColumn?: Suit; choice?: string; cardInstanceId?: string; replacementCardInstanceId?: string; turnOrder?: string[]; selectedCardIds?: string[] }
-  | { type: "resolve-pantheon"; cardInstanceId: string; targetCardId?: string; targetPlayerId?: string; targetSuit?: Suit; targetColumn?: Suit; choice?: string; selectedCardIds?: string[] }
+  | {
+      type: "resolve-minor-arcana";
+      cardInstanceId: string;
+      targetCardId?: string;
+      targetPlayerId?: string;
+      targetSuit?: Suit;
+      targetColumn?: Suit;
+      choice?: string;
+      selectedCardIds?: string[];
+    }
+  | {
+      type: "resolve-instant";
+      targetCardId?: string;
+      targetPlayerId?: string;
+      targetSuit?: Suit;
+      targetColumn?: Suit;
+      choice?: string;
+      cardInstanceId?: string;
+      replacementCardInstanceId?: string;
+      turnOrder?: string[];
+      selectedCardIds?: string[];
+    }
+  | {
+      type: "resolve-pantheon";
+      cardInstanceId: string;
+      targetCardId?: string;
+      targetPlayerId?: string;
+      targetSuit?: Suit;
+      targetColumn?: Suit;
+      choice?: string;
+      selectedCardIds?: string[];
+    }
   | { type: "resolve-fate"; cardInstanceId: string }
-  | { type: "resolve-passive"; ability: string; targetCardId?: string; targetPlayerId?: string; targetSuit?: Suit; targetColumn?: Suit; choice?: string; selectedCardIds?: string[]; cardInstanceId?: string }
+  | {
+      type: "resolve-passive";
+      ability: string;
+      targetCardId?: string;
+      targetPlayerId?: string;
+      targetSuit?: Suit;
+      targetColumn?: Suit;
+      choice?: string;
+      selectedCardIds?: string[];
+      cardInstanceId?: string;
+    }
   // TODO: Remove "prompt-response"?
   | { type: "prompt-response"; promptId: string; value: string | string[] };
 

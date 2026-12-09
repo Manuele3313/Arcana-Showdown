@@ -14,7 +14,10 @@ test("CSV loader parses canonical Major, Minor, and Destiny templates", () => {
   assert.equal(catalogue.destinyTemplates[0]?.name, "FATE");
   assert.equal(catalogue.destinyTemplates[1]?.name, "DOOM");
   assert.equal(catalogue.templates["major-8"]?.name, "Time");
-  assert.equal(catalogue.templates["minor-cups-sigil"]?.passiveEffect, "Move 1 Minor Arcana in your Field in another one of your Columns");
+  assert.equal(
+    catalogue.templates["minor-cups-sigil"]?.passiveEffect,
+    "Move 1 Minor Arcana in your Field in another one of your Columns",
+  );
 });
 
 test("deck construction expands the 16 Minor templates into 52 unique instances", () => {
@@ -24,6 +27,9 @@ test("deck construction expands the 16 Minor templates into 52 unique instances"
   assert.equal(new Set(major.map((card) => card.instanceId)).size, 44);
   assert.equal(new Set(minor.map((card) => card.instanceId)).size, 52);
   for (const suit of ["Pentacles", "Cups", "Swords", "Wands"]) {
-    assert.equal(minor.filter((card) => card.templateId === `minor-${suit.toLowerCase()}-sigil`).length, 10);
+    assert.equal(
+      minor.filter((card) => card.templateId === `minor-${suit.toLowerCase()}-sigil`).length,
+      10,
+    );
   }
 });

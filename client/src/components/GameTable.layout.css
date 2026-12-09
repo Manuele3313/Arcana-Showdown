@@ -30,7 +30,7 @@
 
 .opponent-board .opponent-zone > label {
   flex-basis: 18px;
-  font-size: clamp(8px, .75vw, 10px);
+  font-size: clamp(8px, 0.75vw, 10px);
 }
 
 .local-board .commander-content > .card-sprite,

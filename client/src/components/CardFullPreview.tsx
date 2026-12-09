@@ -11,10 +11,7 @@ const PREVIEW_WIDTH = 600;
 const PREVIEW_HEIGHT = 932;
 const GAP = 14;
 
-export function CardFullPreview({
-  sprite,
-  anchorRect,
-}: CardFullPreviewProps) {
+export function CardFullPreview({ sprite, anchorRect }: CardFullPreviewProps) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -28,7 +25,7 @@ export function CardFullPreview({
   const scale = Math.min(
     1,
     (window.innerWidth - 100) / PREVIEW_WIDTH,
-    (window.innerHeight - 100) / PREVIEW_HEIGHT
+    (window.innerHeight - 100) / PREVIEW_HEIGHT,
   );
   const previewWidth = PREVIEW_WIDTH * scale;
   const previewHeight = PREVIEW_HEIGHT * scale;
@@ -47,8 +44,8 @@ export function CardFullPreview({
     10,
     Math.min(
       anchorRect.top + anchorRect.height / 2 - previewHeight / 2,
-      window.innerHeight - previewHeight - 10
-    )
+      window.innerHeight - previewHeight - 10,
+    ),
   );
 
   const backgroundPosition = sprite
@@ -91,6 +88,6 @@ export function CardFullPreview({
         {cardGraphic}
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }

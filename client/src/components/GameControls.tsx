@@ -1,17 +1,8 @@
 import type { Dispatch, ReactNode, SetStateAction } from "react";
-import {
-  ArrowRight,
-  Crown,
-  DoorOpen,
-  Play,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, Crown, DoorOpen, Play, Sparkles } from "lucide-react";
 import type { CardInstance, CardTemplate, GameAction, GameState } from "@arcana-showdown/shared";
 import { CardSprite } from "./CardSprite";
-import type {
-  EffectSource,
-  EffectTargetMode,
-} from "../types/effects";
+import type { EffectSource, EffectTargetMode } from "../types/effects";
 
 interface GameControlsProps {
   state: GameState;
@@ -81,18 +72,13 @@ export function GameControls({
           aria-label={`${state.players.filter((player) => player.connected).length} players connected`}
         >
           <span className="connection-dot is-connected" aria-hidden="true" />
-          {state.players.filter((player) => player.connected).length} players
-          connected
+          {state.players.filter((player) => player.connected).length} players connected
         </span>
         <button
           type="button"
           className="player-action-control player-action-end-turn"
           disabled={!canAct}
-          onClick={() =>
-            unresolvedEffects
-              ? onUnresolvedEffects()
-              : emit({ type: "end-turn" })
-          }
+          onClick={() => (unresolvedEffects ? onUnresolvedEffects() : emit({ type: "end-turn" }))}
         >
           <ArrowRight size={14} aria-hidden="true" />
           End Turn
@@ -125,8 +111,7 @@ export function GameControls({
                       : selectedCommander === card.instanceId
                   }
                   onClick={() => {
-                    if (fatePrompt || replacementPrompt)
-                      setPromptChoices([card.instanceId]);
+                    if (fatePrompt || replacementPrompt) setPromptChoices([card.instanceId]);
                     else {
                       setSelectedCommander(card.instanceId);
                       toggleSelected(card.instanceId);
@@ -139,22 +124,16 @@ export function GameControls({
         </div>
         <div className="player-control-actions">
           {canAct && (
-            <div
-              className="effect-resolution-actions"
-              aria-label="Available card effects"
-            >
+            <div className="effect-resolution-actions" aria-label="Available card effects">
               {local?.playedMinor.map((entry) => {
                 const cardTemplate = template(entry.card);
-                if (!cardTemplate?.passiveEffect || entry.effectResolved)
-                  return null;
+                if (!cardTemplate?.passiveEffect || entry.effectResolved) return null;
                 const mode =
                   cardTemplate.rank === "Knight"
                     ? "opponents-field-multi"
-                    : cardTemplate.rank === "Sigil" &&
-                        cardTemplate.suit === "Cups"
+                    : cardTemplate.rank === "Sigil" && cardTemplate.suit === "Cups"
                       ? "move-field-card"
-                      : cardTemplate.rank === "Sigil" &&
-                          cardTemplate.suit === "Wands"
+                      : cardTemplate.rank === "Sigil" && cardTemplate.suit === "Wands"
                         ? "wands-field"
                         : undefined;
                 return (
@@ -179,8 +158,7 @@ export function GameControls({
           {canAct &&
             (local?.pantheon.some(
               (entry) =>
-                entry.faceUp &&
-                templates[entry.card.templateId]?.name === "The Hanged Man",
+                entry.faceUp && templates[entry.card.templateId]?.name === "The Hanged Man",
             ) ||
               local?.passiveUntilRoundEnd.some((effect) =>
                 effect.startsWith("The Hanged Man:"),
@@ -263,10 +241,7 @@ export function GameControls({
             <div className="hand-banner">
               <div>
                 <b>One chance to redraw</b>
-                <span>
-                  Keep this hand, or shuffle all four Major Arcana and draw
-                  again.
-                </span>
+                <span>Keep this hand, or shuffle all four Major Arcana and draw again.</span>
               </div>
               <div>
                 <button
@@ -284,41 +259,37 @@ export function GameControls({
               </div>
             </div>
           )}
-          {state.phase === "PREPARATION_PHASE" &&
-            local?.prepStep === "doom" && (
-              <div className="hand-banner hand-banner-doom">
-                <div>
-                  <b>Resolve Doom?</b>
-                  <span>
-                    Resolving Doom flips Destiny to Fate and skips your Minor
-                    Arcana deployment.
-                  </span>
-                </div>
-                <div>
-                  <button
-                    className="button button-secondary"
-                    onClick={() => emit({ type: "doom", resolve: false })}
-                  >
-                    Deploy instead
-                  </button>
-                  <button
-                    className="button button-primary"
-                    onClick={() => emit({ type: "doom", resolve: true })}
-                  >
-                    Resolve Doom
-                  </button>
-                </div>
+          {state.phase === "PREPARATION_PHASE" && local?.prepStep === "doom" && (
+            <div className="hand-banner hand-banner-doom">
+              <div>
+                <b>Resolve Doom?</b>
+                <span>
+                  Resolving Doom flips Destiny to Fate and skips your Minor Arcana deployment.
+                </span>
               </div>
-            )}
+              <div>
+                <button
+                  className="button button-secondary"
+                  onClick={() => emit({ type: "doom", resolve: false })}
+                >
+                  Deploy instead
+                </button>
+                <button
+                  className="button button-primary"
+                  onClick={() => emit({ type: "doom", resolve: true })}
+                >
+                  Resolve Doom
+                </button>
+              </div>
+            </div>
+          )}
           {state.phase === "PREPARATION_PHASE" &&
             state.preparationStage === "commander" &&
             local?.prepStep === "commander" && (
               <div className="hand-banner">
                 <div>
                   <b>Choose your Commander</b>
-                  <span>
-                    Choose one Major Arcana from your hand as your Commander
-                  </span>
+                  <span>Choose one Major Arcana from your hand as your Commander</span>
                 </div>
                 <div>
                   <button
@@ -355,9 +326,7 @@ export function GameControls({
             <div className="hand-banner">
               <div>
                 <b>End of Round</b>
-                <span>
-                  Calculating the winner and preparing the next round…
-                </span>
+                <span>Calculating the winner and preparing the next round…</span>
               </div>
             </div>
           )}
@@ -366,17 +335,13 @@ export function GameControls({
               <Crown size={22} aria-hidden="true" />
               <div>
                 <b>
-                  {state.players.find((player) => player.id === state.winnerId)
-                    ?.nickname ?? "A player"}{" "}
+                  {state.players.find((player) => player.id === state.winnerId)?.nickname ??
+                    "A player"}{" "}
                   won!
                 </b>
                 <span>The match has ended.</span>
               </div>
-              <button
-                type="button"
-                className="button button-primary"
-                onClick={onLeave}
-              >
+              <button type="button" className="button button-primary" onClick={onLeave}>
                 Return to Lobby
               </button>
             </div>

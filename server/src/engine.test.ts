@@ -21,7 +21,10 @@ test("a player can leave an in-progress match while other players continue", () 
 
   const remainingState = engine.stateFor(room, hostId);
   assert.equal(remainingState.phase, "PREPARATION_PHASE");
-  assert.deepEqual(remainingState.players.map((player) => player.id), [hostId, thirdPlayerId]);
+  assert.deepEqual(
+    remainingState.players.map((player) => player.id),
+    [hostId, thirdPlayerId],
+  );
 });
 
 test("the remaining player wins when the only opponent leaves an in-progress match", () => {
@@ -65,8 +68,12 @@ test("commander distortions stay private during preparation and become visible w
   firstPlayer.commander = { instanceId: "first-distortion", templateId: firstDistortion.id };
   secondPlayer.commander = { instanceId: "second-distortion", templateId: secondDistortion.id };
 
-  assert.deepEqual(engine.stateFor(room, firstPlayerId).distortingEffects, [firstDistortion.distortionEffect]);
-  assert.deepEqual(engine.stateFor(room, secondPlayerId).distortingEffects, [secondDistortion.distortionEffect]);
+  assert.deepEqual(engine.stateFor(room, firstPlayerId).distortingEffects, [
+    firstDistortion.distortionEffect,
+  ]);
+  assert.deepEqual(engine.stateFor(room, secondPlayerId).distortingEffects, [
+    secondDistortion.distortionEffect,
+  ]);
 
   room.phase = "BATTLE_PHASE";
   firstPlayer.commanderFaceUp = true;
@@ -87,7 +94,9 @@ test("Fate changes the Commander only after a hand card is selected", () => {
   engine.startMatch(playerId);
 
   const player = room.players.find((entry) => entry.id === playerId)!;
-  const [oldCommanderTemplate, selectedCommanderTemplate] = Object.values(engine.catalogue.templates);
+  const [oldCommanderTemplate, selectedCommanderTemplate] = Object.values(
+    engine.catalogue.templates,
+  );
   assert.ok(oldCommanderTemplate);
   assert.ok(selectedCommanderTemplate);
   const oldCommander = {
@@ -139,8 +148,12 @@ test("Space and The Sun prompt for a discard after drawing", () => {
     engine.startMatch(playerId);
 
     const player = room.players.find((entry) => entry.id === playerId)!;
-    const commander = Object.values(engine.catalogue.templates).find((entry) => entry.name === commanderName)!;
-    const handCard = Object.values(engine.catalogue.templates).find((entry) => entry.name === "The Witch")!;
+    const commander = Object.values(engine.catalogue.templates).find(
+      (entry) => entry.name === commanderName,
+    )!;
+    const handCard = Object.values(engine.catalogue.templates).find(
+      (entry) => entry.name === "The Witch",
+    )!;
     const drawnCardId = `drawn-major-card-${index}`;
     player.commander = { instanceId: `discard-commander-${index}`, templateId: commander.id };
     player.hand = [{ instanceId: `existing-hand-card-${index}`, templateId: handCard.id }];
@@ -176,10 +189,16 @@ test("The Moon draws before prompting for a Pantheon discard", () => {
   engine.startMatch(playerId);
 
   const player = room.players.find((entry) => entry.id === playerId)!;
-  const moon = Object.values(engine.catalogue.templates).find((entry) => entry.name === "The Moon")!;
-  const handCard = Object.values(engine.catalogue.templates).find((entry) => entry.name === "The Witch")!;
+  const moon = Object.values(engine.catalogue.templates).find(
+    (entry) => entry.name === "The Moon",
+  )!;
+  const handCard = Object.values(engine.catalogue.templates).find(
+    (entry) => entry.name === "The Witch",
+  )!;
   player.hand = [{ instanceId: "existing-moon-hand-card", templateId: handCard.id }];
-  player.pantheon = [{ card: { instanceId: "moon-pantheon-card", templateId: moon.id }, faceUp: true }];
+  player.pantheon = [
+    { card: { instanceId: "moon-pantheon-card", templateId: moon.id }, faceUp: true },
+  ];
   room.majorDeck = [
     { instanceId: "moon-draw-one", templateId: handCard.id },
     { instanceId: "moon-draw-two", templateId: handCard.id },
@@ -301,11 +320,15 @@ test("The Merchant destroys every Pentacle in all players' Fields", () => {
 
   const player = room.players.find((entry) => entry.id === playerId)!;
   const opponent = room.players.find((entry) => entry.id === opponentId)!;
-  const merchant = Object.values(engine.catalogue.templates).find((template) => template.name === "The Merchant")!;
-  const pentacleTemplate = Object.values(engine.catalogue.templates)
-    .find((template) => template.cardType === "Minor Arcana" && template.suit === "Pentacles")!;
-  const wandTemplate = Object.values(engine.catalogue.templates)
-    .find((template) => template.cardType === "Minor Arcana" && template.suit === "Wands")!;
+  const merchant = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The Merchant",
+  )!;
+  const pentacleTemplate = Object.values(engine.catalogue.templates).find(
+    (template) => template.cardType === "Minor Arcana" && template.suit === "Pentacles",
+  )!;
+  const wandTemplate = Object.values(engine.catalogue.templates).find(
+    (template) => template.cardType === "Minor Arcana" && template.suit === "Wands",
+  )!;
   const pentacles = [
     { instanceId: "merchant-pentacle-1", templateId: pentacleTemplate.id },
     { instanceId: "merchant-pentacle-2", templateId: pentacleTemplate.id },

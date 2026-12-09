@@ -1,9 +1,20 @@
 import type { Dispatch, SetStateAction } from "react";
-import { SUITS, type CardInstance, type CardTemplate, type GameAction, type GameState, type Suit } from "@arcana-showdown/shared";
+import {
+  SUITS,
+  type CardInstance,
+  type CardTemplate,
+  type GameAction,
+  type GameState,
+  type Suit,
+} from "@arcana-showdown/shared";
 import { Users } from "lucide-react";
 import { CardSprite } from "../CardSprite";
 import { Modal, ModalPresence } from "./Modal";
-import type { PendingPantheonActivation, PendingTargetSelection, TargetResolution } from "../../types/effects";
+import type {
+  PendingPantheonActivation,
+  PendingTargetSelection,
+  TargetResolution,
+} from "../../types/effects";
 
 interface GameDialogsProps {
   state: GameState;
@@ -155,14 +166,11 @@ export function GameDialogs({
     const opponentChoiceList = () => {
       const key = selection.name.toLowerCase().replace(/[^a-z]/g, "");
       const choices = opponents.filter((opponent) => {
-        if (key === "theassassin" || key === "thehighpriestess")
-          return opponent.handCount > 0;
+        if (key === "theassassin" || key === "thehighpriestess") return opponent.handCount > 0;
         if (key === "theabyss") return opponent.hasCommander;
         if (key === "envy" && selection.source === "pantheon") {
           return (
-            opponent.hasCommander &&
-            !opponent.turnEnded &&
-            state.turnOrder.includes(opponent.id)
+            opponent.hasCommander && !opponent.turnEnded && state.turnOrder.includes(opponent.id)
           );
         }
         return true;
@@ -178,16 +186,13 @@ export function GameDialogs({
             >
               <strong>{opponent.nickname}</strong>
               <p>
-                {opponent.handCount} cards in hand · {opponent.pantheon.length}{" "}
-                in Pantheon
+                {opponent.handCount} cards in hand · {opponent.pantheon.length} in Pantheon
               </p>
             </button>
           ))}
         </div>
       ) : (
-        <p className="modal-intro">
-          There are no eligible opponents for this effect.
-        </p>
+        <p className="modal-intro">There are no eligible opponents for this effect.</p>
       );
     };
 
@@ -221,11 +226,7 @@ export function GameDialogs({
                       </button>
                       <div className="effect-column-cards">
                         {opponent.fieldColumns[suit].map((card) => (
-                          <CardSprite
-                            key={card.instanceId}
-                            template={template(card)}
-                            compact
-                          />
+                          <CardSprite key={card.instanceId} template={template(card)} compact />
                         ))}
                       </div>
                     </div>
@@ -237,9 +238,7 @@ export function GameDialogs({
         );
       case "lovers": {
         const blockedByFool = template(local?.commander)?.name === "The Fool";
-        const groups = blockedByFool
-          ? []
-          : opponentCardGroups(eligibleMajorPantheonCard);
+        const groups = blockedByFool ? [] : opponentCardGroups(eligibleMajorPantheonCard);
         return groups.length ? (
           <div className="effect-target-groups">
             {groups.map(({ opponent, cards }) => (
@@ -259,9 +258,7 @@ export function GameDialogs({
             ))}
           </div>
         ) : (
-          <p className="modal-intro">
-            No eligible face-up Major Arcana can be swapped.
-          </p>
+          <p className="modal-intro">No eligible face-up Major Arcana can be swapped.</p>
         );
       }
       case "world": {
@@ -282,8 +279,7 @@ export function GameDialogs({
           </div>
         ) : (
           <p className="modal-intro">
-            There are no face-down Major Arcana in your Pantheon to turn
-            face-up.
+            There are no face-down Major Arcana in your Pantheon to turn face-up.
           </p>
         );
       }
@@ -313,8 +309,8 @@ export function GameDialogs({
           </div>
         ) : (
           <p className="modal-intro">
-            No opponent has more Minor Arcana in their fieldColumns and a visible
-            Pantheon card to target.
+            No opponent has more Minor Arcana in their fieldColumns and a visible Pantheon card to
+            target.
           </p>
         );
       }
@@ -329,9 +325,7 @@ export function GameDialogs({
         if (!selection.selectedCardId) {
           return ownChoices.length ? (
             <>
-              <p className="modal-intro">
-                First, choose a face-up Major Arcana in your Pantheon.
-              </p>
+              <p className="modal-intro">First, choose a face-up Major Arcana in your Pantheon.</p>
               <div className="effect-target-cards">
                 {ownChoices.map((entry) =>
                   cardOption(entry.card, () =>
@@ -375,16 +369,13 @@ export function GameDialogs({
             </div>
           </>
         ) : (
-          <p className="modal-intro">
-            No opponent has an eligible face-up Major Arcana.
-          </p>
+          <p className="modal-intro">No opponent has an eligible face-up Major Arcana.</p>
         );
       }
       case "hand": {
         const cards =
           local?.hand.filter(
-            (card) =>
-              selection.name !== "Hope" || !!template(card)?.instantEffect,
+            (card) => selection.name !== "Hope" || !!template(card)?.instantEffect,
           ) ?? [];
         return cards.length ? (
           <div className="effect-target-cards">
@@ -402,17 +393,14 @@ export function GameDialogs({
             )}
           </div>
         ) : (
-          <p className="modal-intro">
-            There are no eligible cards in your hand to choose.
-          </p>
+          <p className="modal-intro">There are no eligible cards in your hand to choose.</p>
         );
       }
       case "hand-multi":
         return (
           <>
             <p className="modal-intro">
-              Select any Major Arcana in your hand to destroy, or continue
-              without selecting one.
+              Select any Major Arcana in your hand to destroy, or continue without selecting one.
             </p>
             <div className="effect-target-cards">
               {local?.hand.map((card) =>
@@ -442,11 +430,8 @@ export function GameDialogs({
                 onClick={() => submitSelectedIds()}
               >
                 Continue
-                {selectionCardIds.length
-                  ? ` · Destroy ${selectionCardIds.length}`
-                  : ""}
+                {selectionCardIds.length ? ` · Destroy ${selectionCardIds.length}` : ""}
               </button>
-
             </div>
           </>
         );
@@ -454,9 +439,7 @@ export function GameDialogs({
         return state.majorDiscard.length ? (
           <div className="effect-target-cards">
             {state.majorDiscard.map((card) =>
-              cardOption(card, () =>
-                chooseCard(card, { targetCardId: card.instanceId }),
-              ),
+              cardOption(card, () => chooseCard(card, { targetCardId: card.instanceId })),
             )}
           </div>
         ) : (
@@ -466,9 +449,7 @@ export function GameDialogs({
         return local ? (
           <div className="effect-target-cards">
             {fieldColumnsCardsFor(local).map(({ card }) =>
-              cardOption(card, () =>
-                chooseCard(card, { targetCardId: card.instanceId }),
-              ),
+              cardOption(card, () => chooseCard(card, { targetCardId: card.instanceId })),
             )}
           </div>
         ) : null;
@@ -525,9 +506,7 @@ export function GameDialogs({
             </p>
             <div className="effect-target-groups">
               {opponents.map((opponent) => {
-                const targetCards = cards.filter(
-                  (entry) => entry.opponent.id === opponent.id,
-                );
+                const targetCards = cards.filter((entry) => entry.opponent.id === opponent.id);
                 return (
                   <section className="effect-target-group" key={opponent.id}>
                     <h3>{opponent.nickname}</h3>
@@ -549,15 +528,9 @@ export function GameDialogs({
               })}
             </div>
             <div className="modal-actions">
-              <button
-                type="button"
-                className="button button-primary"
-                onClick={submitSelectedIds}
-              >
+              <button type="button" className="button button-primary" onClick={submitSelectedIds}>
                 Resolve Effect
-                {selectionCardIds.length
-                  ? ` · Destroy ${selectionCardIds.length}`
-                  : ""}
+                {selectionCardIds.length ? ` · Destroy ${selectionCardIds.length}` : ""}
               </button>
             </div>
           </>
@@ -567,9 +540,7 @@ export function GameDialogs({
         if (!selection.selectedCardId) {
           return local ? (
             <>
-              <p className="modal-intro">
-                Choose a Minor Arcana in your fieldColumns to move.
-              </p>
+              <p className="modal-intro">Choose a Minor Arcana in your fieldColumns to move.</p>
               <div className="effect-target-cards">
                 {fieldColumnsCardsFor(local).map(({ card }) =>
                   cardOption(card, () =>
@@ -585,9 +556,7 @@ export function GameDialogs({
         }
         return (
           <>
-            <p className="modal-intro">
-              Choose a different column for the selected Minor Arcana.
-            </p>
+            <p className="modal-intro">Choose a different column for the selected Minor Arcana.</p>
             <div className="effect-column-options">
               {SUITS.filter(
                 (suit) =>
@@ -620,9 +589,7 @@ export function GameDialogs({
                 type="button"
                 className="opponent-card"
                 key={suit}
-                onClick={() =>
-                  resolveTargetSelection(selection, { targetSuit: suit })
-                }
+                onClick={() => resolveTargetSelection(selection, { targetSuit: suit })}
               >
                 <strong>{suit}</strong>
                 <small>Choose this suit</small>
@@ -640,20 +607,14 @@ export function GameDialogs({
           <Modal
             title={prompt.title}
             onClose={() => {}}
-            wide={
-              prompt.type === "choice" &&
-              prompt.data?.source === "discard-after-draw"
-            }
+            wide={prompt.type === "choice" && prompt.data?.source === "discard-after-draw"}
           >
             {prompt.type === "commander" ? (
               <>
                 <div className="commander-prompt-options">
                   {prompt.options?.map((option) => {
-                    const card = local?.hand.find(
-                      (item) => item.instanceId === option.id,
-                    );
+                    const card = local?.hand.find((item) => item.instanceId === option.id);
                     return (
-
                       <button
                         type="button"
                         className={`commander-prompt-card ${promptChoices[0] === option.id ? "commander-prompt-card-selected" : ""}`}
@@ -682,13 +643,10 @@ export function GameDialogs({
                   </button>
                 </div>
               </>
-            ) : prompt.type === "choice" &&
-              prompt.data?.source === "discard-after-draw" ? (
+            ) : prompt.type === "choice" && prompt.data?.source === "discard-after-draw" ? (
               <div className="effect-target-cards">
                 {prompt.options?.map((option) => {
-                  const card = local?.hand.find(
-                    (item) => item.instanceId === option.id,
-                  );
+                  const card = local?.hand.find((item) => item.instanceId === option.id);
                   return (
                     <div className="effect-target-card" key={option.id}>
                       <CardSprite
@@ -717,8 +675,7 @@ export function GameDialogs({
                 </div>
                 {prompt.type === "turn-order" && (
                   <p className="modal-intro">
-                    Select each player in their desired turn order, one at a
-                    time.
+                    Select each player in their desired turn order, one at a time.
                   </p>
                 )}
               </>
@@ -741,12 +698,8 @@ export function GameDialogs({
           >
             <div className="discard-pile-view">
               <div className="discard-pile-instructions">
-                <span>
-                  Hover any card to view it. Click a card to select or deselect it.
-                </span>
-                <span className="discard-pile-count">
-                  {selectedDiscard.length} cards
-                </span>
+                <span>Hover any card to view it. Click a card to select or deselect it.</span>
+                <span className="discard-pile-count">{selectedDiscard.length} cards</span>
               </div>
               <div className="pile-viewer">
                 {selectedDiscard.length ? (
@@ -767,34 +720,25 @@ export function GameDialogs({
                   <div className="empty-state">
                     <span className="empty-pile-glyph">▤</span>
                     <b>This pile is empty.</b>
-                    <small>
-                      No cards have been discarded to this pile yet.
-                    </small>
+                    <small>No cards have been discarded to this pile yet.</small>
                   </div>
                 )}
               </div>
               <div className="modal-actions">
-                {selectedCard &&
-                  selectedDiscard.some(
-                    (c) => c.instanceId === selectedCard,
-                  ) && (
-                    <span className="discard-selected-label">
-                      Card selected:{" "}
-                      <b>
-                        {
-                          templates[
-                            selectedDiscard.find(
-                              (c) => c.instanceId === selectedCard,
-                            )?.templateId ?? ""
-                          ]?.name
-                        }
-                      </b>
-                    </span>
-                  )}
-                <button
-                  className="button button-primary"
-                  onClick={() => setInspectPile(null)}
-                >
+                {selectedCard && selectedDiscard.some((c) => c.instanceId === selectedCard) && (
+                  <span className="discard-selected-label">
+                    Card selected:{" "}
+                    <b>
+                      {
+                        templates[
+                          selectedDiscard.find((c) => c.instanceId === selectedCard)?.templateId ??
+                            ""
+                        ]?.name
+                      }
+                    </b>
+                  </span>
+                )}
+                <button className="button button-primary" onClick={() => setInspectPile(null)}>
                   Close Discard Pile
                 </button>
               </div>
@@ -805,9 +749,7 @@ export function GameDialogs({
       <ModalPresence>
         {inspectOpponentPantheon &&
           (() => {
-            const opponent = opponents.find(
-              (player) => player.id === inspectOpponentPantheon,
-            );
+            const opponent = opponents.find((player) => player.id === inspectOpponentPantheon);
             if (!opponent) return null;
             return (
               <Modal
@@ -817,13 +759,8 @@ export function GameDialogs({
               >
                 <div className="discard-pile-view">
                   <div className="discard-pile-instructions">
-                    <span>
-                      Cards currently in this Pantheon. Face down cards are
-                      hidden.
-                    </span>
-                    <span className="discard-pile-count">
-                      {opponent.pantheon.length} cards
-                    </span>
+                    <span>Cards currently in this Pantheon. Face down cards are hidden.</span>
+                    <span className="discard-pile-count">{opponent.pantheon.length} cards</span>
                   </div>
                   <div className="pile-viewer opponent-pantheon-viewer">
                     {opponent.pantheon.length ? (
@@ -905,9 +842,7 @@ export function GameDialogs({
             onClose={() => setPendingPantheonActivation(null)}
           >
             <p className="modal-intro">{pendingPantheonActivation.effect}</p>
-            <p className="warning-copy">
-              Activating this effect will turn the card face-down.
-            </p>
+            <p className="warning-copy">Activating this effect will turn the card face-down.</p>
             <div className="modal-actions">
               <button
                 className="button button-secondary"
@@ -923,11 +858,7 @@ export function GameDialogs({
                     type: "resolve-pantheon",
                     cardInstanceId: pendingPantheonActivation.cardInstanceId,
                     targetPlayerId: selectedTarget || undefined,
-                    targetCardId: [
-                      "Temperance",
-                      "The Magician",
-                      "The World",
-                    ].includes(sourceName)
+                    targetCardId: ["Temperance", "The Magician", "The World"].includes(sourceName)
                       ? (selectedOwnPantheon ?? undefined)
                       : selectedCard || undefined,
                     targetSuit: selectedSuit,
@@ -949,19 +880,13 @@ export function GameDialogs({
       </ModalPresence>
       <ModalPresence>
         {unresolvedModal && (
-          <Modal
-            title="Unresolved Effects"
-            onClose={() => setUnresolvedModal(false)}
-          >
+          <Modal title="Unresolved Effects" onClose={() => setUnresolvedModal(false)}>
             <p className="warning-copy">
-              You still have unresolved card effects available! Are you sure you
-              want to end your turn without resolving them?
+              You still have unresolved card effects available! Are you sure you want to end your
+              turn without resolving them?
             </p>
             <div className="modal-actions">
-              <button
-                className="button button-secondary"
-                onClick={() => setUnresolvedModal(false)}
-              >
+              <button className="button button-secondary" onClick={() => setUnresolvedModal(false)}>
                 Go Back
               </button>
               <button

@@ -8,8 +8,7 @@
   grid-column: 1 / -1;
   grid-row: 2;
   display: grid;
-  grid-template-columns: minmax(170px, .7fr) minmax(260px, 1.5fr) minmax(310px,
-    1.4fr);
+  grid-template-columns: minmax(170px, 0.7fr) minmax(260px, 1.5fr) minmax(310px, 1.4fr);
   align-items: stretch;
   gap: 10px;
   min-width: 0;
@@ -117,7 +116,8 @@
 }
 @media (max-width: 1050px) {
   .player-control-menu {
-    grid-template-columns: minmax(140px, .7fr) minmax(220px, 1.3fr)
+    grid-template-columns:
+      minmax(140px, 0.7fr) minmax(220px, 1.3fr)
       minmax(260px, 1.4fr);
     gap: 6px;
     padding: 6px;
@@ -134,7 +134,7 @@
     overflow: hidden;
   }
   .player-control-menu {
-    grid-template-columns: minmax(105px, .7fr) minmax(0, 1.3fr);
+    grid-template-columns: minmax(105px, 0.7fr) minmax(0, 1.3fr);
     grid-template-rows: 1fr 1.2fr;
     gap: 4px;
     padding: 5px;
@@ -186,7 +186,7 @@
     grid-template-rows: minmax(0, 1fr) 0.2fr;
   }
   .player-control-menu {
-    grid-template-columns: minmax(90px, .65fr) minmax(0, 1.35fr);
+    grid-template-columns: minmax(90px, 0.65fr) minmax(0, 1.35fr);
   }
   .player-control-menu .hand-card-wrap {
     flex-basis: 48px;
@@ -217,7 +217,7 @@
 
 .game-layout {
   grid-template-columns: minmax(0, 1fr) 0.15fr;
-  grid-template-rows: minmax(0, 1fr) 0.20fr;
+  grid-template-rows: minmax(0, 1fr) 0.2fr;
 }
 .player-control-menu {
   display: flex;

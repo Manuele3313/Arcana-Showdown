@@ -29,24 +29,16 @@ export function CreateRoomModal({
           >
             <Users size={17} />
             <strong>{count} Players</strong>
-            <small>
-              {count === 2 ? 5 : count === 3 ? 4 : 3} Pantheon cards to win
-            </small>
+            <small>{count === 2 ? 5 : count === 3 ? 4 : 3} Pantheon cards to win</small>
           </button>
         ))}
       </div>
       <label className="field-label">VISIBILITY</label>
       <div className="segmented">
-        <button
-          className={isPublic ? "segment-active" : ""}
-          onClick={() => setIsPublic(true)}
-        >
+        <button className={isPublic ? "segment-active" : ""} onClick={() => setIsPublic(true)}>
           Public table
         </button>
-        <button
-          className={!isPublic ? "segment-active" : ""}
-          onClick={() => setIsPublic(false)}
-        >
+        <button className={!isPublic ? "segment-active" : ""} onClick={() => setIsPublic(false)}>
           Private invite
         </button>
       </div>

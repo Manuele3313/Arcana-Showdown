@@ -44,9 +44,7 @@ export function FieldCardPreviewButton({
         onClick={onClick}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        className={`field-card ${
-          selectedForEffect ? "selected-for-effect" : ""
-        } ${className}`}
+        className={`field-card ${selectedForEffect ? "selected-for-effect" : ""} ${className}`}
         title={template?.passiveEffect ?? template?.name}
       >
         {sprite ? (
@@ -64,12 +62,7 @@ export function FieldCardPreviewButton({
         )}
       </button>
 
-      {isHovered && (
-        <CardFullPreview
-          sprite={sprite}
-          anchorRect={anchorRect}
-        />
-      )}
+      {isHovered && <CardFullPreview sprite={sprite} anchorRect={anchorRect} />}
     </>
   );
 }

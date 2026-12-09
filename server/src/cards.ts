@@ -29,7 +29,9 @@ const clean = (value: string | undefined): string | null => {
   return result ? result : null;
 };
 
-export function loadCardsfromCSV(filePath = fileURLToPath(new URL("./ArcanaShowdownCards.csv", import.meta.url))): CardCatalogue {
+export function loadCardsfromCSV(
+  filePath = fileURLToPath(new URL("./ArcanaShowdownCards.csv", import.meta.url)),
+): CardCatalogue {
   const text = readFileSync(filePath, "utf8").replace(/^\uFEFF/, "");
   const rows = parse(text, { columns: true, skip_empty_lines: true, trim: false }) as CsvRow[];
   const templates: Record<string, CardTemplate> = {};
@@ -61,7 +63,8 @@ export function loadCardsfromCSV(filePath = fileURLToPath(new URL("./ArcanaShowd
       templates[template.id] = template;
     } else if (cardType === "Minor Arcana") {
       const suitValue = clean(row.Minor_Arcana_Suit);
-      if (!name || !SUITS.includes(suitValue as Suit)) throw new Error(`Invalid Minor Arcana CSV row ${index + 2}`);
+      if (!name || !SUITS.includes(suitValue as Suit))
+        throw new Error(`Invalid Minor Arcana CSV row ${index + 2}`);
       const suit = suitValue as Suit;
       const template: CardTemplate = {
         id: `minor-${suit.toLowerCase()}-${name.toLowerCase()}`,
@@ -97,8 +100,14 @@ export function loadCardsfromCSV(filePath = fileURLToPath(new URL("./ArcanaShowd
     }
   });
 
-  if (majorTemplates.length !== 44 || minorTemplates.length !== 20 || destinyTemplates.length !== 2) {
-    throw new Error(`Unexpected CSV card rows: ${majorTemplates.length} major, ${minorTemplates.length} minor types, ${destinyTemplates.length} destiny`);
+  if (
+    majorTemplates.length !== 44 ||
+    minorTemplates.length !== 20 ||
+    destinyTemplates.length !== 2
+  ) {
+    throw new Error(
+      `Unexpected CSV card rows: ${majorTemplates.length} major, ${minorTemplates.length} minor types, ${destinyTemplates.length} destiny`,
+    );
   }
   return {
     templates,
@@ -113,8 +122,14 @@ export function loadCardsfromCSV(filePath = fileURLToPath(new URL("./ArcanaShowd
   };
 }
 
-export function createDecks(catalogue: CardCatalogue): { major: CardInstance[]; minor: CardInstance[] } {
-  const major = catalogue.majorTemplates.map((template, index) => ({ instanceId: `major-copy-${index + 1}`, templateId: template.id }));
+export function createDecks(catalogue: CardCatalogue): {
+  major: CardInstance[];
+  minor: CardInstance[];
+} {
+  const major = catalogue.majorTemplates.map((template, index) => ({
+    instanceId: `major-copy-${index + 1}`,
+    templateId: template.id,
+  }));
   const minor: CardInstance[] = [];
   for (const template of catalogue.minorTemplates) {
     const copies = template.rank === "Sigil" ? 10 : 1;
@@ -122,7 +137,8 @@ export function createDecks(catalogue: CardCatalogue): { major: CardInstance[]; 
       minor.push({ instanceId: `${template.id}-${copy + 1}`, templateId: template.id });
     }
   }
-  if (major.length !== 44 || minor.length !== 56) throw new Error(`Decks construction failed: ${major.length} major, ${minor.length} minor`);
+  if (major.length !== 44 || minor.length !== 56)
+    throw new Error(`Decks construction failed: ${major.length} major, ${minor.length} minor`);
   return { major, minor };
 }
 

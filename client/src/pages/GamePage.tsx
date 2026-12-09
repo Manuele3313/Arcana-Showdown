@@ -1,14 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import {
-  ArrowRight,
-  Crown,
-  DoorOpen,
-  LogOut,
-  Play,
-  Sparkles,
-  Users,
-} from "lucide-react";
+import { ArrowRight, Crown, DoorOpen, LogOut, Play, Sparkles, Users } from "lucide-react";
 import {
   type CardInstance,
   type CardTemplate,
@@ -21,11 +13,7 @@ import { CardSprite } from "../components/CardSprite";
 import { FieldCardPreviewButton } from "../components/FieldCardPreviewButton";
 import { PlayerBoard } from "../components/PlayerBoard";
 import { spriteFor } from "../config/spritesheetConfig";
-import type {
-  CardData,
-  PlayerBoardState,
-  PlayerBoardZone,
-} from "../types/board";
+import type { CardData, PlayerBoardState, PlayerBoardZone } from "../types/board";
 
 import type { ConnectionStatus } from "../App";
 import type { GameSocket } from "../types/socket";
@@ -45,17 +33,13 @@ import type {
   TargetResolution,
 } from "../types/effects";
 
-function effectTargetMode(
-  name: string,
-  effect: "instant" | "pantheon",
-): EffectTargetMode | null {
+function effectTargetMode(name: string, effect: "instant" | "pantheon"): EffectTargetMode | null {
   const key = name.toLowerCase().replace(/[^a-z]/g, "");
   if (effect === "instant") {
     if (key === "hope") return "hand";
     if (key === "thehierophant") return "columns";
     if (key === "thelovers") return "lovers";
-    if (["theassassin", "thehighpriestess", "darkness"].includes(key))
-      return "opponent";
+    if (["theassassin", "thehighpriestess", "darkness"].includes(key)) return "opponent";
     if (key === "justice") return "justice";
     if (key === "theempress") return "hand-multi";
     if (key === "thehangedman") return "field";
@@ -101,23 +85,13 @@ export function GamePage({
 }: GamePageProps) {
   const { code } = useParams();
   const navigate = useNavigate();
-  const [selectedCommander, setSelectedCommander] = useState<string | null>(
-    null,
-  );
-  const [selectedReplacement, setSelectedReplacement] = useState<string | null>(
-    null,
-  );
+  const [selectedCommander, setSelectedCommander] = useState<string | null>(null);
+  const [selectedReplacement, setSelectedReplacement] = useState<string | null>(null);
   const [selectedTarget, setSelectedTarget] = useState("");
   const [selectedCard, setSelectedCard] = useState("");
-  const [selectedOwnPantheon, setSelectedOwnPantheon] = useState<string | null>(
-    null,
-  );
-  const [selectedOpponentPantheon, setSelectedOpponentPantheon] = useState<
-    string | null
-  >(null);
-  const [inspectOpponentPantheon, setInspectOpponentPantheon] = useState<
-    string | null
-  >(null);
+  const [selectedOwnPantheon, setSelectedOwnPantheon] = useState<string | null>(null);
+  const [selectedOpponentPantheon, setSelectedOpponentPantheon] = useState<string | null>(null);
+  const [inspectOpponentPantheon, setInspectOpponentPantheon] = useState<string | null>(null);
   const [pendingPantheonActivation, setPendingPantheonActivation] =
     useState<PendingPantheonActivation | null>(null);
   const [pendingTargetSelection, setPendingTargetSelection] =
@@ -129,16 +103,13 @@ export function GamePage({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [promptChoices, setPromptChoices] = useState<string[]>([]);
   const [fateSelectionOpen, setFateSelectionOpen] = useState(false);
-  const [inspectPile, setInspectPile] = useState<
-    "major" | "minor" | "purged" | null
-  >(null);
+  const [inspectPile, setInspectPile] = useState<"major" | "minor" | "purged" | null>(null);
   const [unresolvedModal, setUnresolvedModal] = useState(false);
   const [chatText, setChatText] = useState("");
   const [activeTab, setActiveTab] = useState<"log" | "chat">("log");
   const chatMessagesRef = useRef<HTMLDivElement>(null);
   const local = state?.localPlayer;
-  const opponents =
-    state?.players.filter((player) => player.id !== playerId) ?? [];
+  const opponents = state?.players.filter((player) => player.id !== playerId) ?? [];
   const active = state?.activePlayerId === playerId;
   useEffect(() => {
     setSelectedCommander(null);
@@ -156,8 +127,7 @@ export function GamePage({
     setFateSelectionOpen(false);
   }, [state?.phase, state?.round, local?.prepStep]);
   useEffect(() => {
-    if (!active || local?.destinySide !== "FATE" || !local.hand.length)
-      setFateSelectionOpen(false);
+    if (!active || local?.destinySide !== "FATE" || !local.hand.length) setFateSelectionOpen(false);
   }, [active, local?.destinySide, local?.hand.length]);
   useEffect(() => {
     if (activeTab !== "chat" || !chatMessagesRef.current) return;
@@ -174,11 +144,7 @@ export function GamePage({
             Choose a nickname in the lobby and you will be connected to the room automatically.
           </p>
           <div className="error-boundary-actions">
-            <button
-              type="button"
-              className="button button-primary"
-              onClick={() => navigate("/")}
-            >
+            <button type="button" className="button button-primary" onClick={() => navigate("/")}>
               Go to Lobby
             </button>
           </div>
@@ -189,9 +155,7 @@ export function GamePage({
       return (
         <main className="loading-page">
           <h2>Unable to join {normalizedCode || "the table"}</h2>
-          <p className="error-boundary-copy">
-            {error || "Disconnected from the game server."}
-          </p>
+          <p className="error-boundary-copy">{error || "Disconnected from the game server."}</p>
           <div className="error-boundary-actions">
             {normalizedCode && connectionStatus !== "disconnected" && (
               <button
@@ -202,11 +166,7 @@ export function GamePage({
                 Retry
               </button>
             )}
-            <button
-              type="button"
-              className="button button-secondary"
-              onClick={onLeave}
-            >
+            <button type="button" className="button button-secondary" onClick={onLeave}>
               Back to Lobby
             </button>
           </div>
@@ -257,10 +217,7 @@ export function GamePage({
     setSelectedIds([]);
     return true;
   };
-  const resolveTargetSelection = (
-    selection: PendingTargetSelection,
-    target: TargetResolution,
-  ) => {
+  const resolveTargetSelection = (selection: PendingTargetSelection, target: TargetResolution) => {
     const common = {
       ...target,
       targetPlayerId: target.targetPlayerId,
@@ -320,11 +277,7 @@ export function GamePage({
       selectedCardIds: selectedIds,
     });
   };
-  const beginPantheonResolution = (
-    cardInstanceId: string,
-    name: string,
-    effect: string,
-  ) => {
+  const beginPantheonResolution = (cardInstanceId: string, name: string, effect: string) => {
     if (beginTargetSelection("pantheon", cardInstanceId, name, effect)) return;
     setPendingPantheonActivation({ cardInstanceId, name, effect });
   };
@@ -339,8 +292,7 @@ export function GamePage({
     } else if (mode === "opponents-field-multi") {
       onError("Select Minor Arcana from an opponent's Field.");
     }
-    if (beginTargetSelection("minor", cardInstanceId, name, effect, mode))
-      return;
+    if (beginTargetSelection("minor", cardInstanceId, name, effect, mode)) return;
     emit({
       type: "resolve-minor-arcana",
       cardInstanceId,
@@ -383,10 +335,7 @@ export function GamePage({
       ? { title: "Fate: choose a Commander" }
       : null;
   const replacementPrompt =
-    prompt?.type === "commander" &&
-    prompt.data?.source === "commander-replacement"
-      ? prompt
-      : null;
+    prompt?.type === "commander" && prompt.data?.source === "commander-replacement" ? prompt : null;
   const screenSelectionMode =
     pendingTargetSelection?.mode === "wands-field" ||
     pendingTargetSelection?.mode === "move-field-card" ||
@@ -395,32 +344,25 @@ export function GamePage({
   const submitPrompt = (value: string | string[]) =>
     prompt && emit({ type: "prompt-response", promptId: prompt.id, value });
   const toggleSelected = (id: string) =>
-    setSelectedIds((current) =>
-      current.includes(id) ? [] : [id],
-    );
+    setSelectedIds((current) => (current.includes(id) ? [] : [id]));
   const unresolvedEffects =
     (!!local?.commander &&
       !!templates[local.commander.templateId]?.instantEffect &&
       !local.commanderInstantResolved &&
       !local.commanderInstantLocked) ||
     !!local?.playedMinor.some(
-      (entry) =>
-        !entry.effectResolved &&
-        !!templates[entry.card.templateId]?.passiveEffect,
+      (entry) => !entry.effectResolved && !!templates[entry.card.templateId]?.passiveEffect,
     );
   const obeliskBlocksPassives =
-    state?.distortingEffects.some((effect) =>
-      effect.includes("Passive and Pantheon effects"),
-    ) ?? false;
+    state?.distortingEffects.some((effect) => effect.includes("Passive and Pantheon effects")) ??
+    false;
   const temporaryTwoColumns =
     local?.passiveUntilRoundEnd.some((effect) =>
       /two Minor Arcana columns|play 2 Minor Arcana columns/i.test(effect),
     ) ?? false;
   const hierarchyAllowsTwoColumns =
     !!local?.pantheon.some(
-      (entry) =>
-        entry.faceUp &&
-        templates[entry.card.templateId]?.name === "The Hierophant",
+      (entry) => entry.faceUp && templates[entry.card.templateId]?.name === "The Hierophant",
     ) && !obeliskBlocksPassives;
   const maxColumns = temporaryTwoColumns || hierarchyAllowsTwoColumns ? 2 : 1;
   const playerCount = Math.min(4, Math.max(2, state.players.length));
@@ -430,8 +372,7 @@ export function GamePage({
       : playerCount === 3
         ? ["1 / 1", "1 / 2"]
         : ["1 / 1"];
-  const localGridArea =
-    playerCount === 4 ? "3 / 1" : playerCount === 3 ? "3 / 1 / 4 / 3" : "3 / 1";
+  const localGridArea = playerCount === 4 ? "3 / 1" : playerCount === 3 ? "3 / 1 / 4 / 3" : "3 / 1";
   const cardInstances = new Map<string, CardInstance>();
   const hiddenCardIds = new Set<string>();
   const pantheonFaceUp = new Map<string, boolean>();
@@ -456,9 +397,7 @@ export function GamePage({
         (sum, card) => sum + (templates[card.templateId]?.number ?? 0),
         0,
       );
-      const kingCount = cards.filter(
-        (card) => templates[card.templateId]?.rank === "King",
-      ).length;
+      const kingCount = cards.filter((card) => templates[card.templateId]?.rank === "King").length;
       return baseScore * 2 ** kingCount;
     };
     const pantheon = player.pantheon.map((entry, index) => {
@@ -474,8 +413,7 @@ export function GamePage({
       pantheonFaceUp.set(card.id, entry.faceUp);
       return card;
     });
-    const hasHiddenCommander =
-      "hasCommander" in player && player.hasCommander && !player.commander;
+    const hasHiddenCommander = "hasCommander" in player && player.hasCommander && !player.commander;
     const commander = player.commander
       ? toBoardCard(player.commander)
       : hasHiddenCommander
@@ -503,18 +441,13 @@ export function GamePage({
       destinyCard: {
         id: destinyId,
         name: destinyTemplate?.name ?? player.destinySide,
-        imageUrl: destinyTemplate
-          ? (spriteFor(destinyTemplate)?.url ?? "")
-          : "",
+        imageUrl: destinyTemplate ? (spriteFor(destinyTemplate)?.url ?? "") : "",
         suit: "",
       },
       commander,
       playedMinorArcana: player.playedMinor.map((entry) => {
         const card = toBoardCard(entry.card);
-        if (
-          !entry.effectResolved &&
-          templates[entry.card.templateId]?.passiveEffect
-        ) {
+        if (!entry.effectResolved && templates[entry.card.templateId]?.passiveEffect) {
           unresolvedMinorEffectIds.add(card.id);
         }
         return card;
@@ -536,9 +469,7 @@ export function GamePage({
   const fieldSuitForCard = (
     player: GameState["players"][number] | GameState["localPlayer"],
     cardId: string,
-  ) => SUITS.find((suit) =>
-    player.fieldColumns[suit].some((card) => card.instanceId === cardId),
-  );
+  ) => SUITS.find((suit) => player.fieldColumns[suit].some((card) => card.instanceId === cardId));
   const renderBoardCard = (
     card: CardData,
     zone: PlayerBoardZone,
@@ -554,24 +485,14 @@ export function GamePage({
         : undefined;
     const faceDown = hiddenCardIds.has(card.id);
     if (zone === "destiny") {
-      return (
-        <CardSprite
-          template={cardTemplate}
-          faceDown={faceDown}
-          compact
-        />
-      );
+      return <CardSprite template={cardTemplate} faceDown={faceDown} compact />;
     }
     if (zone === "commander") {
       return (
         <CardSprite
           template={cardTemplate}
           faceDown={faceDown}
-          className={
-            unresolvedCommanderEffectIds.has(card.id)
-              ? "commander-effect-unresolved"
-              : ""
-          }
+          className={unresolvedCommanderEffectIds.has(card.id) ? "commander-effect-unresolved" : ""}
         />
       );
     }
@@ -581,11 +502,7 @@ export function GamePage({
           template={cardTemplate}
           compact
           label={card.name}
-          className={
-            unresolvedMinorEffectIds.has(card.id)
-              ? "minor-effect-unresolved"
-              : ""
-          }
+          className={unresolvedMinorEffectIds.has(card.id) ? "minor-effect-unresolved" : ""}
         />
       );
     }
@@ -622,11 +539,7 @@ export function GamePage({
           faceDown={faceDown}
           compact
           onClick={onClick}
-          className={
-            hasReadyEffect && !obeliskBlocksPassives
-              ? "pantheon-effect-ready"
-              : ""
-          }
+          className={hasReadyEffect && !obeliskBlocksPassives ? "pantheon-effect-ready" : ""}
         />
       );
     }
@@ -644,20 +557,14 @@ export function GamePage({
         template={cardTemplate}
         selectedForEffect={selectedIds.includes(instance.instanceId)}
         onClick={() => {
-          if (
-            pendingTargetSelection?.mode === "wands-field" &&
-            isLocal
-          ) {
+          if (pendingTargetSelection?.mode === "wands-field" && isLocal) {
             setSelectedIds([instance.instanceId]);
             resolveTargetSelection(pendingTargetSelection, {
               targetCardId: instance.instanceId,
             });
             return;
           }
-          if (
-            pendingTargetSelection?.mode === "move-field-card" &&
-            isLocal
-          ) {
+          if (pendingTargetSelection?.mode === "move-field-card" && isLocal) {
             setSelectedIds([instance.instanceId]);
             setPendingTargetSelection({
               ...pendingTargetSelection,
@@ -689,22 +596,11 @@ export function GamePage({
       />
     );
   };
-  const localRenderCard = (
-    card: CardData,
-    zone: PlayerBoardZone,
-    index: number,
-  ) => renderBoardCard(card, zone, index, playerId, true);
-  const localRenderZoneAction = (
-    zone: PlayerBoardZone,
-    card: CardData,
-    _index: number,
-  ) => {
+  const localRenderCard = (card: CardData, zone: PlayerBoardZone, index: number) =>
+    renderBoardCard(card, zone, index, playerId, true);
+  const localRenderZoneAction = (zone: PlayerBoardZone, card: CardData, _index: number) => {
     if (!local || !canAct) return null;
-    if (
-      zone === "destiny" &&
-      local.destinySide === "FATE" &&
-      local.hand.length > 0
-    ) {
+    if (zone === "destiny" && local.destinySide === "FATE" && local.hand.length > 0) {
       return (
         <button
           className="button button-small button-outline"
@@ -739,9 +635,7 @@ export function GamePage({
     if (pendingTargetSelection) {
       if (pendingTargetSelection.mode !== "move-field-card") return null;
       const selectedId = pendingTargetSelection.selectedCardId;
-      const sourceSuit = selectedId && local
-        ? fieldSuitForCard(local, selectedId)
-        : undefined;
+      const sourceSuit = selectedId && local ? fieldSuitForCard(local, selectedId) : undefined;
       if (!selectedId || sourceSuit === suit) return null;
       return (
         <button
@@ -788,13 +682,8 @@ export function GamePage({
       </button>
     );
   };
-  const commanderHasDistortion = (
-    commander: CardInstance | null,
-    visible: boolean,
-  ) =>
-    !!commander &&
-    visible &&
-    !!templates[commander.templateId]?.distortionEffect;
+  const commanderHasDistortion = (commander: CardInstance | null, visible: boolean) =>
+    !!commander && visible && !!templates[commander.templateId]?.distortionEffect;
   const playerColorIndex = (id: string): 1 | 2 | 3 | 4 => {
     const index = state.players.findIndex((player) => player.id === id);
     if (index <= 0) return 1;
@@ -802,10 +691,7 @@ export function GamePage({
     if (index === 2) return 3;
     return 4;
   };
-  const opponentBoard = (
-    opponent: GameState["players"][number],
-    index: number,
-  ) => {
+  const opponentBoard = (opponent: GameState["players"][number], index: number) => {
     const boardState = boardStateFor(opponent);
     const renderCard = (card: CardData, zone: PlayerBoardZone, index: number) =>
       renderBoardCard(card, zone, index, opponent.id, false);

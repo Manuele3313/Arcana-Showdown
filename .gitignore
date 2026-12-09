@@ -13,3 +13,5 @@ client/dist/
 server/dist/
 shared/dist/
 *.tsbuildinfo
+.vscode/
+.vite-hooks/

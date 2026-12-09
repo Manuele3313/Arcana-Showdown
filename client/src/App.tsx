@@ -14,16 +14,11 @@ import { LobbyPage } from "./pages/LobbyPage";
 import type { GameSocket } from "./types/socket";
 
 const SERVER_URL =
-  import.meta.env.VITE_SERVER_URL ??
-  (import.meta.env.PROD ? undefined : "http://localhost:3001");
+  import.meta.env.VITE_SERVER_URL ?? (import.meta.env.PROD ? undefined : "http://localhost:3001");
 const TOKEN_KEY = "arcana-session-token";
 const NICK_KEY = "arcana-nickname";
 
-export type ConnectionStatus =
-  | "connecting"
-  | "connected"
-  | "reconnecting"
-  | "disconnected";
+export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "disconnected";
 
 const tokenFromStorage = () => {
   let token = localStorage.getItem(TOKEN_KEY);
@@ -36,12 +31,9 @@ const tokenFromStorage = () => {
 
 export function App() {
   const [socket, setSocket] = useState<GameSocket | null>(null);
-  const [connectionStatus, setConnectionStatus] =
-    useState<ConnectionStatus>("connecting");
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>("connecting");
   const [playerId, setPlayerId] = useState("");
-  const [nickname, setNickname] = useState(
-    localStorage.getItem(NICK_KEY) ?? "",
-  );
+  const [nickname, setNickname] = useState(localStorage.getItem(NICK_KEY) ?? "");
   const [state, setState] = useState<GameState | null>(null);
   const [rooms, setRooms] = useState<RoomSummary[]>([]);
   const [templates, setTemplates] = useState<Record<string, CardTemplate>>({});
@@ -54,8 +46,7 @@ export function App() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const isGamePage =
-    location.pathname.startsWith("/room") && state?.status === "playing";
+  const isGamePage = location.pathname.startsWith("/room") && state?.status === "playing";
 
   useEffect(() => {
     const connection: GameSocket = io(SERVER_URL, {
@@ -150,16 +141,12 @@ export function App() {
   );
 
   const leaveRoom = useCallback(() => {
-    const matchFinished =
-      state?.status === "finished" || state?.phase === "GAME_OVER";
-    const otherPlayers =
-      state?.players.filter((player) => player.id !== playerId) ?? [];
+    const matchFinished = state?.status === "finished" || state?.phase === "GAME_OVER";
+    const otherPlayers = state?.players.filter((player) => player.id !== playerId) ?? [];
     if (
       !matchFinished &&
       otherPlayers.length > 0 &&
-      !window.confirm(
-        "Other players are in this room. Are you sure you want to leave?",
-      )
+      !window.confirm("Other players are in this room. Are you sure you want to leave?")
     ) {
       return;
     }
@@ -178,8 +165,7 @@ export function App() {
 
   return (
     <div className={`app-shell ${isGamePage ? "game-mode" : ""}`}>
-      {(connectionStatus === "reconnecting" ||
-        connectionStatus === "disconnected") && (
+      {(connectionStatus === "reconnecting" || connectionStatus === "disconnected") && (
         <div className="connection-banner" role="alert">
           <WifiOff size={15} aria-hidden="true" />
           <span>
@@ -201,11 +187,7 @@ export function App() {
       {error && (
         <div className="toast-error" role="alert">
           {error}
-          <button
-            type="button"
-            onClick={() => setError("")}
-            aria-label="Dismiss error"
-          >
+          <button type="button" onClick={() => setError("")} aria-label="Dismiss error">
             <X size={15} />
           </button>
         </div>

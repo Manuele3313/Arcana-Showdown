@@ -38,8 +38,20 @@ for (let index = 0; index < 44; index += 1) {
   };
 }
 CARD_SPRITE_MAP.major_back = { url: classicUrl, row: 3, col: 4, cols: GRID_COLS, rows: GRID_ROWS };
-CARD_SPRITE_MAP["destiny-fate"] = { url: classicUrl, row: 3, col: 5, cols: GRID_COLS, rows: GRID_ROWS };
-CARD_SPRITE_MAP["destiny-doom"] = { url: variantUrl, row: 3, col: 5, cols: GRID_COLS, rows: GRID_ROWS };
+CARD_SPRITE_MAP["destiny-fate"] = {
+  url: classicUrl,
+  row: 3,
+  col: 5,
+  cols: GRID_COLS,
+  rows: GRID_ROWS,
+};
+CARD_SPRITE_MAP["destiny-doom"] = {
+  url: variantUrl,
+  row: 3,
+  col: 5,
+  cols: GRID_COLS,
+  rows: GRID_ROWS,
+};
 CARD_SPRITE_MAP.destiny_fate = CARD_SPRITE_MAP["destiny-fate"]!;
 CARD_SPRITE_MAP.destiny_doom = CARD_SPRITE_MAP["destiny-doom"]!;
 

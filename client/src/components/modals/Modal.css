@@ -53,7 +53,9 @@
 }
 .pile-card-title {
   color: #efe8cf;
-  font: 600 10px Cinzel, serif;
+  font:
+    600 10px Cinzel,
+    serif;
   text-align: center;
   white-space: nowrap;
   max-width: 90px;
@@ -79,8 +81,8 @@
 /* Full-size card preview popover */
 .card-full-preview-container {
   pointer-events: none;
-  filter: drop-shadow(0 16px 40px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 24px
-    rgba(212, 175, 55, 0.35));
+  filter: drop-shadow(0 16px 40px rgba(0, 0, 0, 0.95))
+    drop-shadow(0 0 24px rgba(212, 175, 55, 0.35));
   animation: cardPreviewFadeIn 0.14s ease-out forwards;
 }
 
@@ -210,7 +212,7 @@
   box-shadow: 0 0 13px #d4af3788;
   color: #f3df93;
   cursor: pointer;
-  font-size: clamp(6px, .55vw, 9px);
+  font-size: clamp(6px, 0.55vw, 9px);
   font-weight: 700;
 }
 .effect-column-target:hover {
@@ -241,7 +243,9 @@
 .effect-target-group h3 {
   margin: 0 0 9px;
   color: #f0dfab;
-  font: 500 14px Cinzel,serif;
+  font:
+    500 14px Cinzel,
+    serif;
 }
 .effect-target-group .effect-target-cards {
   max-height: none;
@@ -289,7 +293,7 @@
   color: #eee5c5;
 }
 .opponent-card:hover {
-  transition: .16s ease;
+  transition: 0.16s ease;
   background: rgba(var(--opponent-hover-accent), 0.5);
 }
 .opponent-card.player-color-1 {
@@ -388,7 +392,9 @@
 }
 .loading-page h2 {
   margin: 0;
-  font: 500 19px Cinzel,serif;
+  font:
+    500 19px Cinzel,
+    serif;
 }
 .error-boundary-copy {
   margin: 0;
@@ -416,7 +422,9 @@
 @property --progress-dash-animation {
   syntax: "*";
   inherits: false;
-  initial-value: , progress-dash 3s ease-in-out infinite;
+  initial-value:
+    ,
+    progress-dash 3s ease-in-out infinite;
 }
 progress.loading-spinner:indeterminate::-webkit-progress-bar {
   display: none;
@@ -455,9 +463,8 @@ progress.loading-spinner:indeterminate {
       transparent 0
     )
     var(--track-color);
-  animation:
-    progress-spin var(--_used-spinner-duration) linear infinite
-    var(--progress-dash-animation, );
+  animation: progress-spin var(--_used-spinner-duration) linear infinite
+    var(--progress-dash-animation,);
 }
 @supports (background-clip: border-area) {
   progress.loading-spinner:indeterminate {
@@ -526,7 +533,7 @@ progress.loading-spinner:indeterminate {
   margin: -1px;
   padding: 0;
   overflow: hidden;
-  clip: rect(0,0,0,0);
+  clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
 }
@@ -548,8 +555,9 @@ progress.loading-spinner:indeterminate {
     flex: 1;
   }
   .command-hub {
-    grid-template-columns: minmax(120px,1fr) minmax(85px,.6fr)
-      minmax(150px,1.2fr);
+    grid-template-columns:
+      minmax(120px, 1fr) minmax(85px, 0.6fr)
+      minmax(150px, 1.2fr);
   }
 }
 @media (max-width: 760px) {
@@ -558,9 +566,9 @@ progress.loading-spinner:indeterminate {
     padding: 31px 23px;
   }
   .hero-cards {
-    opacity: .25;
+    opacity: 0.25;
     right: -52px;
-    transform: scale(.8);
+    transform: scale(0.8);
   }
   .hero-copy {
     max-width: 100%;
@@ -607,7 +615,7 @@ progress.loading-spinner:indeterminate {
     min-height: 300px;
   }
   .command-hub {
-    grid-template-columns: minmax(100px,1fr) minmax(75px,.65fr);
+    grid-template-columns: minmax(100px, 1fr) minmax(75px, 0.65fr);
   }
   .pantheon-block {
     grid-column: 1/-1;

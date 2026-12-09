@@ -1,6 +1,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .card-sprite {
-    transition: translate 0.16s ease, scale 0.16s ease;
+    transition:
+      translate 0.16s ease,
+      scale 0.16s ease;
   }
   .card-sprite:hover {
     scale: 1.025;
@@ -30,7 +32,9 @@
   cursor: pointer;
 }
 .card-selected .card-face {
-  box-shadow: 0 0 0 2px #d4af3755, 0 0 15px #d4af3780;
+  box-shadow:
+    0 0 0 2px #d4af3755,
+    0 0 15px #d4af3780;
 }
 .sprite-image {
   width: 100%;
@@ -48,11 +52,13 @@
   text-align: center;
   border: 1px solid #d4af3752;
   border-radius: inherit;
-  background: radial-gradient(ellipse at 50% 40%,#263760,#101933 62%,#0a1226);
+  background: radial-gradient(ellipse at 50% 40%, #263760, #101933 62%, #0a1226);
   color: #e5d38a;
 }
 .card-placeholder strong {
-  font: 600 8px Cinzel,serif;
+  font:
+    600 8px Cinzel,
+    serif;
   line-height: 1.3;
   overflow-wrap: anywhere;
   text-shadow: 0 1px 3px #000;
@@ -63,24 +69,27 @@
   line-height: 1.2;
 }
 .card-number {
-  font: 600 9px Cinzel,serif;
+  font:
+    600 9px Cinzel,
+    serif;
 }
 .minor-placeholder {
-  background: radial-gradient(ellipse at 50% 40%,#344166,#101a37 66%,#0a1226);
+  background: radial-gradient(ellipse at 50% 40%, #344166, #101a37 66%, #0a1226);
 }
 .card-back {
   justify-content: center;
   gap: 7px;
-  background: repeating-linear-gradient(45deg,#111b39,#111b39 5px,#152141
-    5px,#152141 10px);
+  background: repeating-linear-gradient(45deg, #111b39, #111b39 5px, #152141 5px, #152141 10px);
 }
 .card-back span {
   font-size: 25px;
   text-shadow: 0 0 9px #d4af37;
 }
 .card-back small {
-  font: 6px Cinzel,serif;
-  letter-spacing: .16em;
+  font:
+    6px Cinzel,
+    serif;
+  letter-spacing: 0.16em;
   color: #dfc360;
 }
 .card-sprite-compact {
@@ -122,7 +131,9 @@
 }
 .hand-banner b {
   color: #ead793;
-  font: 600 14px Cinzel,serif;
+  font:
+    600 14px Cinzel,
+    serif;
 }
 .hand-banner span {
   color: #a8afbe;
@@ -192,7 +203,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: 1px
+  padding: 1px;
 }
 .sidebar-tabs {
   display: grid;
@@ -308,10 +319,18 @@
   border-color: #d4af3727;
   background: #d4af3709;
 }
-.chat-message.player-color-1 b { color: var(--player-blue); }
-.chat-message.player-color-2 b { color: var(--player-red); }
-.chat-message.player-color-3 b { color: var(--player-green); }
-.chat-message.player-color-4 b { color: var(--player-purple); }
+.chat-message.player-color-1 b {
+  color: var(--player-blue);
+}
+.chat-message.player-color-2 b {
+  color: var(--player-red);
+}
+.chat-message.player-color-3 b {
+  color: var(--player-green);
+}
+.chat-message.player-color-4 b {
+  color: var(--player-purple);
+}
 .chat-form {
   display: flex;
   gap: 5px;

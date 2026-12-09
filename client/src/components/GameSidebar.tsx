@@ -10,7 +10,7 @@ interface GameSidebarProps {
   playerColorIndex: (id: string) => number;
   activeTab: "log" | "chat";
   onActiveTabChange: (tab: "log" | "chat") => void;
-  chatMessagesRef: RefObject<HTMLDivElement>;
+  chatMessagesRef: RefObject<HTMLDivElement | null>;
   chatText: string;
   onChatTextChange: (text: string) => void;
 }
@@ -39,8 +39,7 @@ export function GameSidebar({
           className={activeTab === "chat" ? "sidebar-tab-active" : ""}
           onClick={() => onActiveTabChange("chat")}
         >
-          <MessageCircle size={15} /> Chat{" "}
-          <span className="chat-count">{state.chat.length}</span>
+          <MessageCircle size={15} /> Chat <span className="chat-count">{state.chat.length}</span>
         </button>
       </div>
       {activeTab === "log" ? (

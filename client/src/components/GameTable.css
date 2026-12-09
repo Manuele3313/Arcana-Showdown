@@ -27,7 +27,9 @@
 }
 .game-hud h1 {
   margin: 1px 0 0;
-  font: 500 16px Cinzel,serif;
+  font:
+    500 16px Cinzel,
+    serif;
   color: #efe5c5;
 }
 .game-hud h1 span {
@@ -42,7 +44,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 0.5rem
+  padding: 0.5rem;
 }
 .hud-stat-pill {
   min-width: 90px;
@@ -112,7 +114,7 @@
   gap: 5px;
   color: #a99149;
   font-size: 7.5px;
-  letter-spacing: .13em;
+  letter-spacing: 0.13em;
   font-weight: 700;
 }
 .turn-player {
@@ -192,7 +194,7 @@
   display: block;
   color: #7f8aa2;
   font-size: 7px;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
   margin-bottom: 4px;
 }
 .mini-destiny {
@@ -224,7 +226,7 @@
 .opponent-played > small {
   color: #8d8152;
   font-size: 6px;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
 }
 .opponent-played > span {
   padding: 3px 5px;
@@ -275,8 +277,9 @@
 }
 .command-hub {
   display: grid;
-  grid-template-columns: minmax(150px,1fr) minmax(96px,.55fr)
-    minmax(210px,1.5fr);
+  grid-template-columns:
+    minmax(150px, 1fr) minmax(96px, 0.55fr)
+    minmax(210px, 1.5fr);
   gap: 8px;
 }
 .zone-block {
@@ -291,7 +294,7 @@
   justify-content: space-between;
   color: #978953;
   font-size: 7px;
-  letter-spacing: .12em;
+  letter-spacing: 0.12em;
   font-weight: 700;
   margin-bottom: 6px;
 }
@@ -314,7 +317,9 @@
 }
 .commander-detail strong {
   color: #e9dfbf;
-  font: 600 9px Cinzel,serif;
+  font:
+    600 9px Cinzel,
+    serif;
 }
 .commander-detail small {
   color: #a7aebd;
@@ -398,7 +403,7 @@
   margin-bottom: 6px;
   color: #a99854;
   font-size: 8px;
-  letter-spacing: .1em;
+  letter-spacing: 0.1em;
   font-weight: 700;
 }
 .zone-title small {
@@ -409,7 +414,7 @@
 }
 .columns-grid {
   display: grid;
-  grid-template-columns: repeat(4,minmax(0,1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 .suit-column {
@@ -420,7 +425,7 @@
   padding: 6px;
   border: 1px solid #d4af3725;
   border-radius: 7px;
-  background: linear-gradient(180deg,#17244988,#0a1225a6);
+  background: linear-gradient(180deg, #17244988, #0a1225a6);
 }
 .column-heading {
   display: flex;
@@ -455,7 +460,7 @@
   border: 1px solid #b69a4d60;
   border-radius: 4px;
   padding: 2px 4px;
-  background: linear-gradient(120deg,#172448,#0a1327);
+  background: linear-gradient(120deg, #172448, #0a1327);
   color: #e7d481;
   text-align: left;
 }
@@ -512,7 +517,7 @@
   background: #080f21a1;
 }
 .played-card.resolved {
-  opacity: .68;
+  opacity: 0.68;
 }
 .played-card > .card-sprite {
   flex: 0 0 31px;

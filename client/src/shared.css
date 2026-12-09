@@ -8,12 +8,12 @@
   font-weight: 400;
   --obsidian: #060b19;
   --midnight: #0a1128;
-  --panel: rgba(17, 29, 64, .8);
+  --panel: rgba(17, 29, 64, 0.8);
   --gold: #d4af37;
   --champagne: #f3e5ab;
   --bronze: #8a6d2f;
   --muted: #9aa1b3;
-  --line: rgba(212, 175, 55, .2);
+  --line: rgba(212, 175, 55, 0.2);
   --player-blue: #267dff;
   --player-red: #c03e40;
   --player-green: #29cd52;
@@ -37,8 +37,7 @@ body {
 body {
   min-width: 320px;
   min-height: 100vh;
-  background: radial-gradient(ellipse at 50% -30%, #17244c 0, var(--obsidian)
-    65%);
+  background: radial-gradient(ellipse at 50% -30%, #17244c 0, var(--obsidian) 65%);
 }
 button,
 input,
@@ -49,7 +48,7 @@ button {
   cursor: pointer;
 }
 button:disabled {
-  opacity: .42;
+  opacity: 0.42;
   cursor: not-allowed;
 }
 a {

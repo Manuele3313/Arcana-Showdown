@@ -1,8 +1,19 @@
-import { createContext, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from "react";
+import {
+  createContext,
+  isValidElement,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 interface ModalPresenceContextValue {
   isClosing: boolean;
-  backdropRef?: RefObject<HTMLDivElement>;
+  backdropRef?: RefObject<HTMLDivElement | null>;
 }
 
 const ModalPresenceContext = createContext<ModalPresenceContextValue>({
@@ -31,8 +42,7 @@ export function ModalPresence({ children }: { children: ReactNode }) {
     if (!closingChild) return;
     lastChildRef.current = null;
     let cancelled = false;
-    const animations =
-      backdropRef.current?.getAnimations({ subtree: true }) ?? [];
+    const animations = backdropRef.current?.getAnimations({ subtree: true }) ?? [];
     if (animations.length === 0) {
       setClosingChild(null);
       return;

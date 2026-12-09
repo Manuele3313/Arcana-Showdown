@@ -37,10 +37,7 @@ export function WaitingRoom({
       <div className="room-code-card">
         <small>ROOM CODE</small>
         <strong>{state.roomCode}</strong>
-        <button
-          onClick={copyCode}
-          className="button button-small button-secondary"
-        >
+        <button onClick={copyCode} className="button button-small button-secondary">
           {copied ? <Check size={15} /> : <Copy size={15} />}
           {copied ? "Copied" : "Copy Code"}
         </button>
@@ -48,16 +45,12 @@ export function WaitingRoom({
       <div className="lobby-player-list">
         {state.players.map((player) => (
           <div key={player.id} className="lobby-player">
-            <div className="avatar large">
-              {player.nickname.slice(0, 1).toUpperCase()}
-            </div>
+            <div className="avatar large">{player.nickname.slice(0, 1).toUpperCase()}</div>
             <div className="room-info">
               <strong>
                 {player.nickname}
                 {player.id === playerId ? " (you)" : ""}
-                {player.id === state.hostId && (
-                  <Crown size={14} className="gold-icon" />
-                )}
+                {player.id === state.hostId && <Crown size={14} className="gold-icon" />}
               </strong>
               <small>{player.connected ? "Connected" : "Reconnecting…"}</small>
             </div>

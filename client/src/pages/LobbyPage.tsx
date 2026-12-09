@@ -17,14 +17,7 @@ interface LobbyProps {
   state: GameState | null;
 }
 
-export function LobbyPage({
-  socket,
-  playerId,
-  nickname,
-  onNickname,
-  rooms,
-  state,
-}: LobbyProps) {
+export function LobbyPage({ socket, playerId, nickname, onNickname, rooms, state }: LobbyProps) {
   const [name, setName] = useState(nickname);
   const [code, setCode] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -39,13 +32,11 @@ export function LobbyPage({
 
   return (
     <main className="lobby-page">
-    <img className="image-logo" src={logoUrl} alt="Arcana Showdown Logo" />
+      <img className="image-logo" src={logoUrl} alt="Arcana Showdown Logo" />
       {!loggedIn ? (
         <section className="login-panel glass-panel">
           <h2>What is your name?</h2>
-          <p>
-            Choose how you will be called by other players.
-          </p>
+          <p>Choose how you will be called by other players.</p>
           <div className="inline-form">
             <input
               value={name}
@@ -84,14 +75,10 @@ export function LobbyPage({
                 maxLength={4}
                 placeholder="K7Q9"
                 onChange={(event) =>
-                  setCode(
-                    event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""),
-                  )
+                  setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))
                 }
                 onKeyDown={(event) =>
-                  event.key === "Enter" &&
-                  code.length === 4 &&
-                  socket?.emit("room:join", { code })
+                  event.key === "Enter" && code.length === 4 && socket?.emit("room:join", { code })
                 }
               />
               <button
@@ -133,23 +120,15 @@ export function LobbyPage({
                       <strong>{room.hostNickname}'s table</strong>
                       <small>
                         {room.playerCount}/{room.numberOfPlayers} players ·{" "}
-                        {room.numberOfPlayers === 2
-                          ? 5
-                          : room.numberOfPlayers === 3
-                            ? 4
-                            : 3}{" "}
+                        {room.numberOfPlayers === 2 ? 5 : room.numberOfPlayers === 3 ? 4 : 3}{" "}
                         Pantheon to win
                       </small>
                     </div>
                     <span className="room-code">{room.code}</span>
                     <button
                       className="button button-small button-secondary"
-                      disabled={
-                        !loggedIn || room.playerCount >= room.numberOfPlayers
-                      }
-                      onClick={() =>
-                        socket?.emit("room:join", { code: room.code })
-                      }
+                      disabled={!loggedIn || room.playerCount >= room.numberOfPlayers}
+                      onClick={() => socket?.emit("room:join", { code: room.code })}
                     >
                       Join
                     </button>

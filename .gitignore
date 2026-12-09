@@ -3,7 +3,6 @@ AGENTS.md
 package-lock.json
 skills-lock.json
 skills/
-report/
 docs/
 deploy/
 .agents/

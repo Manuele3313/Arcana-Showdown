@@ -600,6 +600,7 @@ export class GameEngine {
     if (player.prepDeployRemaining === 0 && player.prepStep !== "commander") this.beginDeployment(room, player);
   }
 
+  //TODO: What does this do?
   private deployNext(room: InternalRoom, player: InternalPlayer): void {
     if (player.prepDeployRemaining <= 0) {
       player.prepStep = "commander";
@@ -786,6 +787,15 @@ export class GameEngine {
         this.writeInActionLog(room, `${player.nickname} resolved a King. Minor Arcana score is now ×${2 ** player.resolvedKingsCount}.`, "effect", player.id);
         break;
       case "Queen":
+        for (let i = 0; i < 2; i++) { 
+          //TODO: create a function that deploys from the deck directly.
+          const card = this.drawMinorArcana(room);
+          if (card){
+            this.deployMinorArcana(room, player, card);
+          }
+        }
+        break;
+      case "Knight":
         if (!(action.selectedCardIds ?? []).length) {
           throw new Error("Select Minor Arcana from an opponent's Field.");
         }
@@ -1010,7 +1020,10 @@ export class GameEngine {
       }
     } else if (name === "the_chariot" && effect === "instant") {
       for (const target of room.players.filter((p) => p.id !== player.id)) for (const cards of Object.values(target.fieldColumns)) {
-        for (const card of [...cards]) this.deployMinorArcana(room, player, card);
+        for (const card of [...cards]){
+          this.destroyCard(room, player, card, "minorArcana");
+          this.deployMinorArcana(room, player, card);
+        }
       }
     } else if (name === "the_wounded" && effect === "instant") {
       if (this.shieldDistortion(room)) throw new Error("The Shield prevents purging The Wounded.");
@@ -1539,13 +1552,13 @@ export class GameEngine {
   private findAndRemoveAllMinorArcanaWithSuit(room: InternalRoom, targetSuit: Suit): CardInstance[] {
     const result: CardInstance[] = [];
     for (const player of room.players) {
-      for (const suit of SUITS) {
-        for (const card of player.fieldColumns[suit]) {
-          const template = this.catalogue.templateFor(card);
-          if (template.suit === targetSuit){
-            this.removeFromField(player, card.instanceId);
-            result.push(card);
-          } 
+      for (const card of this.allFieldCards(player)) {
+        const template = this.catalogue.templateFor(card);
+        if (template.suit === targetSuit) {
+          // RemoveFromField causes a live-array mutation. 
+          // That's why this.allFieldCards(player) is used.
+          this.removeFromField(player, card.instanceId);
+          result.push(card);
         }
       }
     }

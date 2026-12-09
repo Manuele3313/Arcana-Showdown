@@ -8,14 +8,13 @@ interface CardSpriteProps {
   faceDown?: boolean;
   backType?: "major" | "minor";
   compact?: boolean;
-  topHalf?: boolean;
   selected?: boolean;
   onClick?: () => void;
   className?: string;
   label?: string;
 }
 
-export function CardSprite({ template, faceDown = false, backType, compact = false, topHalf = false, selected = false, onClick, className = "", label }: CardSpriteProps) {
+export function CardSprite({ template, faceDown = false, backType, compact = false, selected = false, onClick, className = "", label }: CardSpriteProps) {
   const sprite = faceDown
     ? backType === "minor" || template?.cardType === "Minor Arcana" ? CARD_SPRITE_MAP.minor_back : CARD_SPRITE_MAP.major_back
     : template ? spriteFor(template) : undefined;
@@ -51,7 +50,6 @@ export function CardSprite({ template, faceDown = false, backType, compact = fal
   const backgroundPosition = sprite
     ? `${sprite.cols === 1 ? 0 : (sprite.col / (sprite.cols - 1)) * 100}% ${sprite.rows === 1 ? 0 : (sprite.row / (sprite.rows - 1)) * 100}%`
     : "0% 0%";
-  const showTopHalf = topHalf && (faceDown || template?.cardType === "Minor Arcana");
   const classes = `card-sprite ${compact ? "card-sprite-compact" : ""} ${selected ? "card-selected" : ""} ${onClick ? "card-clickable" : ""} ${className}`;
   const contents = loaded && sprite ? (
     <div className="sprite-image" style={{

@@ -225,7 +225,6 @@ export function GameDialogs({
                             key={card.instanceId}
                             template={template(card)}
                             compact
-                            topHalf
                           />
                         ))}
                       </div>

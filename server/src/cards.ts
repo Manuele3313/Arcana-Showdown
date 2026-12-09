@@ -97,7 +97,7 @@ export function loadCardsfromCSV(filePath = fileURLToPath(new URL("./ArcanaShowd
     }
   });
 
-  if (majorTemplates.length !== 44 || minorTemplates.length !== 16 || destinyTemplates.length !== 2) {
+  if (majorTemplates.length !== 44 || minorTemplates.length !== 20 || destinyTemplates.length !== 2) {
     throw new Error(`Unexpected CSV card rows: ${majorTemplates.length} major, ${minorTemplates.length} minor types, ${destinyTemplates.length} destiny`);
   }
   return {
@@ -122,7 +122,7 @@ export function createDecks(catalogue: CardCatalogue): { major: CardInstance[]; 
       minor.push({ instanceId: `${template.id}-${copy + 1}`, templateId: template.id });
     }
   }
-  if (major.length !== 44 || minor.length !== 52) throw new Error(`Decks construction failed: ${major.length} major, ${minor.length} minor`);
+  if (major.length !== 44 || minor.length !== 56) throw new Error(`Decks construction failed: ${major.length} major, ${minor.length} minor`);
   return { major, minor };
 }
 

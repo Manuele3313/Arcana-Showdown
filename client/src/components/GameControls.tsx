@@ -119,7 +119,6 @@ export function GameControls({
               >
                 <CardSprite
                   template={template(card)}
-                  topHalf
                   selected={
                     fatePrompt || replacementPrompt
                       ? promptChoices[0] === card.instanceId
@@ -149,7 +148,7 @@ export function GameControls({
                 if (!cardTemplate?.passiveEffect || entry.effectResolved)
                   return null;
                 const mode =
-                  cardTemplate.rank === "Queen"
+                  cardTemplate.rank === "Knight"
                     ? "opponents-field-multi"
                     : cardTemplate.rank === "Sigil" &&
                         cardTemplate.suit === "Cups"

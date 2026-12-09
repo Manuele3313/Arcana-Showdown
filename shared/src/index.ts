@@ -17,7 +17,7 @@ export interface CardTemplate {
   cardType: "Major Arcana" | "Minor Arcana" | "Destiny Card";
   isClassic?: boolean;
   suit?: Suit;
-  rank?: "Sigil" | "King" | "Queen" | "Page";
+  rank?: "Sigil" | "King" | "Queen" | "Knight" | "Page";
   instantEffect: string | null;
   distortionEffect: string | null;
   pantheonEffect: string | null;

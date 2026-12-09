@@ -288,3 +288,46 @@ test("createRoom enforces maxRooms capacity", () => {
   assert.throws(() => engine.createRoom(p2, 2, true), /room capacity/i);
   engine.shutdown();
 });
+
+test("The Merchant destroys every Pentacle in all players' Fields", () => {
+  const engine = new GameEngine();
+  const playerId = engine.createSession("merchant-session-token-00001", "First");
+  const opponentId = engine.createSession("merchant-session-token-00002", "Second");
+  const room = engine.createRoom(playerId, 2, false);
+
+  engine.joinRoom(opponentId, room.code);
+  engine.setReady(opponentId, true);
+  engine.startMatch(playerId);
+
+  const player = room.players.find((entry) => entry.id === playerId)!;
+  const opponent = room.players.find((entry) => entry.id === opponentId)!;
+  const merchant = Object.values(engine.catalogue.templates).find((template) => template.name === "The Merchant")!;
+  const pentacleTemplate = Object.values(engine.catalogue.templates)
+    .find((template) => template.cardType === "Minor Arcana" && template.suit === "Pentacles")!;
+  const wandTemplate = Object.values(engine.catalogue.templates)
+    .find((template) => template.cardType === "Minor Arcana" && template.suit === "Wands")!;
+  const pentacles = [
+    { instanceId: "merchant-pentacle-1", templateId: pentacleTemplate.id },
+    { instanceId: "merchant-pentacle-2", templateId: pentacleTemplate.id },
+    { instanceId: "merchant-pentacle-3", templateId: pentacleTemplate.id },
+    { instanceId: "merchant-pentacle-4", templateId: pentacleTemplate.id },
+  ];
+  const wand = { instanceId: "merchant-wand", templateId: wandTemplate.id };
+  player.commander = { instanceId: "merchant-commander", templateId: merchant.id };
+  player.fieldColumns.Pentacles = pentacles.slice(0, 2);
+  opponent.fieldColumns.Pentacles = pentacles.slice(2);
+  opponent.fieldColumns.Wands = [wand];
+  room.prompts.clear();
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [playerId, opponentId];
+  room.turnIndex = 0;
+  room.activePlayerId = playerId;
+
+  engine.act(playerId, { type: "resolve-instant" });
+
+  assert.deepEqual(room.minorDiscard, pentacles);
+  assert.deepEqual(player.fieldColumns.Pentacles, []);
+  assert.deepEqual(opponent.fieldColumns.Pentacles, []);
+  assert.deepEqual(opponent.fieldColumns.Wands, [wand]);
+  assert.equal(player.extraRoundPoints, 20);
+});

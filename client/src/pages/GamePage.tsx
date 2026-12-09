@@ -559,7 +559,6 @@ export function GamePage({
           template={cardTemplate}
           faceDown={faceDown}
           compact
-          topHalf
         />
       );
     }
@@ -568,7 +567,6 @@ export function GamePage({
         <CardSprite
           template={cardTemplate}
           faceDown={faceDown}
-          topHalf
           className={
             unresolvedCommanderEffectIds.has(card.id)
               ? "commander-effect-unresolved"
@@ -582,7 +580,6 @@ export function GamePage({
         <CardSprite
           template={cardTemplate}
           compact
-          topHalf
           label={card.name}
           className={
             unresolvedMinorEffectIds.has(card.id)
@@ -624,7 +621,6 @@ export function GamePage({
           template={cardTemplate}
           faceDown={faceDown}
           compact
-          topHalf
           onClick={onClick}
           className={
             hasReadyEffect && !obeliskBlocksPassives
@@ -634,7 +630,7 @@ export function GamePage({
         />
       );
     }
-    if (!instance) return <CardSprite faceDown topHalf />;
+    if (!instance) return <CardSprite faceDown />;
 
     const suitByZone = {
       pentacles: "Pentacles",

@@ -422,9 +422,7 @@
 @property --progress-dash-animation {
   syntax: "*";
   inherits: false;
-  initial-value:
-    ,
-    progress-dash 3s ease-in-out infinite;
+  initial-value: progress-dash 3s ease-in-out infinite;
 }
 progress.loading-spinner:indeterminate::-webkit-progress-bar {
   display: none;

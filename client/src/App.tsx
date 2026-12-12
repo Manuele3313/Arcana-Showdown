@@ -87,7 +87,9 @@ export function App() {
       setState(next);
       setPendingRoomCode(null);
       attemptedDirectJoinRef.current = null;
-      if (window.location.pathname === "/") navigate(`/room/${next.roomCode}`);
+      if (window.location.pathname === "/") {
+        void navigate(`/room/${next.roomCode}`);
+      }
     });
     connection.on("room:list", setRooms);
     connection.on("cards:catalogue", setTemplates);
@@ -98,18 +100,24 @@ export function App() {
   }, [navigate]);
 
   useEffect(() => {
-    if (!socket || !playerId || !pendingRoomCode || state) return;
+    if (!socket || !playerId || !pendingRoomCode || state) {
+      return;
+    }
     if (!isRoomCode(pendingRoomCode)) {
       setPendingRoomCode(null);
       return;
     }
-    if (attemptedDirectJoinRef.current === pendingRoomCode) return;
+    if (attemptedDirectJoinRef.current === pendingRoomCode) {
+      return;
+    }
     attemptedDirectJoinRef.current = pendingRoomCode;
     socket.emit("room:join", { code: pendingRoomCode });
   }, [pendingRoomCode, playerId, socket, state]);
 
   useEffect(() => {
-    if (!error) return;
+    if (!error) {
+      return;
+    }
     const timer = window.setTimeout(() => setError(""), 5000);
     return () => window.clearTimeout(timer);
   }, [error]);
@@ -152,13 +160,17 @@ export function App() {
     }
     setPendingRoomCode(null);
     attemptedDirectJoinRef.current = null;
-    if (state) socket?.emit("room:leave");
+    if (state) {
+      socket?.emit("room:leave");
+    }
     setState(null);
-    navigate("/");
+    void navigate("/");
   }, [navigate, playerId, socket, state]);
 
   const reconnect = useCallback(() => {
-    if (!socket) return;
+    if (!socket) {
+      return;
+    }
     setConnectionStatus("reconnecting");
     socket.connect();
   }, [socket]);

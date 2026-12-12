@@ -278,11 +278,6 @@
   white-space: nowrap;
   background-color: var(--obsidian);
 }
-.commander-prompt-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 .fate-prompt-actions {
   display: flex;
   align-items: center;
@@ -303,42 +298,6 @@
 }
 .local-board .destiny-block > .button {
   display: block;
-}
-.commander-prompt-options {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  max-height: min(58vh, 520px);
-  margin-top: 14px;
-  overflow-y: auto;
-}
-.commander-prompt-card {
-  display: flex;
-  flex: 0 0 112px;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  padding: 5px;
-  border: 1px solid #d4af3740;
-  border-radius: 6px;
-  background: #0a1225;
-  color: #ddd2ae;
-  cursor: pointer;
-}
-.commander-prompt-card .card-sprite {
-  width: 94px;
-}
-.commander-prompt-card > span {
-  max-width: 100%;
-  overflow: hidden;
-  font-size: 9px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.commander-prompt-card-selected {
-  border-color: #f3df93;
-  box-shadow: 0 0 10px #d4af3755;
 }
 .player-control-menu .target-controls {
   flex: 1 1 auto;

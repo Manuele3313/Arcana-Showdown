@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { GameEngine } from "./engine.js";
 
-test("a player can leave an in-progress match while other players continue", () => {
+void test("a player can leave an in-progress match while other players continue", () => {
   const engine = new GameEngine();
   const hostId = engine.createSession("host-session-token-0001", "Host");
   const leavingPlayerId = engine.createSession("leaving-session-token-01", "Leaving player");
@@ -27,7 +27,7 @@ test("a player can leave an in-progress match while other players continue", () 
   );
 });
 
-test("the remaining player wins when the only opponent leaves an in-progress match", () => {
+void test("the remaining player wins when the only opponent leaves an in-progress match", () => {
   const engine = new GameEngine();
   const hostId = engine.createSession("host-session-token-0002", "Host");
   const leavingPlayerId = engine.createSession("leaving-session-token-02", "Leaving player");
@@ -45,7 +45,7 @@ test("the remaining player wins when the only opponent leaves an in-progress mat
   assert.equal(remainingState.winnerId, hostId);
 });
 
-test("commander distortions stay private during preparation and become visible when revealed", () => {
+void test("commander distortions stay private during preparation and become visible when revealed", () => {
   const engine = new GameEngine();
   const firstPlayerId = engine.createSession("distortion-session-token-01", "First");
   const secondPlayerId = engine.createSession("distortion-session-token-02", "Second");
@@ -83,7 +83,7 @@ test("commander distortions stay private during preparation and become visible w
   assert.deepEqual(engine.stateFor(room, secondPlayerId).distortingEffects, bothDistortions);
 });
 
-test("Fate changes the Commander only after a hand card is selected", () => {
+void test("Fate changes the Commander only after a hand card is selected", () => {
   const engine = new GameEngine();
   const playerId = engine.createSession("fate-selection-session-token-01", "First");
   const opponentId = engine.createSession("fate-selection-session-token-02", "Second");
@@ -136,7 +136,7 @@ test("Fate changes the Commander only after a hand card is selected", () => {
   assert.equal(room.prompts.has(playerId), false);
 });
 
-test("Space and The Sun prompt for a discard after drawing", () => {
+void test("Space and The Sun prompt for a discard after drawing", () => {
   for (const [index, commanderName] of ["Space", "The Sun"].entries()) {
     const engine = new GameEngine();
     const playerId = engine.createSession(`draw-discard-session-token-${index}-1`, "First");
@@ -169,16 +169,108 @@ test("Space and The Sun prompt for a discard after drawing", () => {
     assert.equal(prompt?.type, "choice");
     assert.equal(prompt?.data?.source, "discard-after-draw");
     assert.ok(prompt?.options?.some((option) => option.id === drawnCardId));
-    assert.equal(player.commanderInstantResolved, true);
+    assert.equal(player.commanderInstantResolved, false);
+    assert.equal(
+      room.log.some((entry) =>
+        entry.message.includes(`resolved ${commanderName}'s instant effect`),
+      ),
+      false,
+    );
+    assert.throws(
+      () => engine.act(playerId, { type: "resolve-instant" }),
+      /Finish resolving your Major Arcana effect/,
+    );
 
     engine.act(playerId, { type: "prompt-response", promptId: prompt!.id, value: drawnCardId });
     assert.ok(!player.hand.some((card) => card.instanceId === drawnCardId));
     assert.ok(room.majorDiscard.some((card) => card.instanceId === drawnCardId));
     assert.equal(room.prompts.has(playerId), false);
+    assert.equal(player.commanderInstantResolved, true);
+    assert.ok(
+      room.log.some((entry) =>
+        entry.message.includes(`resolved ${commanderName}'s instant effect`),
+      ),
+    );
   }
 });
 
-test("The Moon draws before prompting for a Pantheon discard", () => {
+void test("failed Major Arcana resolution does not leave the player locked", () => {
+  const engine = new GameEngine();
+  const playerId = engine.createSession("failed-effect-session-token-01", "First");
+  const opponentId = engine.createSession("failed-effect-session-token-02", "Second");
+  const room = engine.createRoom(playerId, 2, false);
+
+  engine.joinRoom(opponentId, room.code);
+  engine.setReady(opponentId, true);
+  engine.startMatch(playerId);
+
+  const player = room.players.find((entry) => entry.id === playerId)!;
+  const assassin = Object.values(engine.catalogue.templates).find(
+    (entry) => entry.name === "The Assassin",
+  )!;
+  player.commander = { instanceId: "failed-effect-assassin", templateId: assassin.id };
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [playerId, opponentId];
+  room.turnIndex = 0;
+  room.activePlayerId = playerId;
+
+  assert.throws(
+    () => engine.act(playerId, { type: "resolve-instant", targetPlayerId: "missing-player" }),
+    /Choose a target opponent/,
+  );
+  assert.equal(room.pendingMajorArcanaResolutions.size, 0);
+  assert.equal(player.commanderInstantResolved, false);
+
+  engine.act(playerId, { type: "resolve-instant", targetPlayerId: opponentId });
+  assert.equal(room.pendingMajorArcanaResolutions.size, 0);
+  assert.equal(player.commanderInstantResolved, true);
+});
+
+void test("Wheel of Fortune waits for a suit choice before resolving its Instant", () => {
+  const engine = new GameEngine();
+  const playerId = engine.createSession("wheel-instant-session-token-01", "First");
+  const opponentId = engine.createSession("wheel-instant-session-token-02", "Second");
+  const room = engine.createRoom(playerId, 2, false);
+
+  engine.joinRoom(opponentId, room.code);
+  engine.setReady(opponentId, true);
+  engine.startMatch(playerId);
+
+  const player = room.players.find((entry) => entry.id === playerId)!;
+  const commander = Object.values(engine.catalogue.templates).find(
+    (entry) => entry.name === "Wheel Of Fortune",
+  )!;
+  const pentacle = Object.values(engine.catalogue.templates).find(
+    (entry) => entry.cardType === "Minor Arcana" && entry.suit === "Pentacles",
+  )!;
+  const drawnCard = { instanceId: "wheel-instant-drawn-card", templateId: pentacle.id };
+  player.commander = { instanceId: "wheel-instant-commander", templateId: commander.id };
+  room.minorDeck = [drawnCard];
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [playerId, opponentId];
+  room.turnIndex = 0;
+  room.activePlayerId = playerId;
+
+  engine.act(playerId, { type: "resolve-instant" });
+
+  const prompt = room.prompts.get(playerId);
+  assert.equal(prompt?.data?.source, "wheel-of-fortune-instant");
+  assert.equal(player.commanderInstantResolved, false);
+  assert.deepEqual(room.minorDeck, [drawnCard]);
+
+  engine.act(playerId, {
+    type: "prompt-response",
+    promptId: prompt!.id,
+    value: "Pentacles",
+  });
+
+  assert.equal(room.prompts.has(playerId), false);
+  assert.equal(player.commanderInstantResolved, true);
+  assert.deepEqual(player.pantheon, [{ card: drawnCard, faceUp: false }]);
+  assert.deepEqual(room.minorDeck, []);
+});
+
+void test("The Moon draws before prompting for a Pantheon discard", () => {
   const engine = new GameEngine();
   const playerId = engine.createSession("moon-discard-session-token-01", "First");
   const opponentId = engine.createSession("moon-discard-session-token-02", "Second");
@@ -215,14 +307,205 @@ test("The Moon draws before prompting for a Pantheon discard", () => {
   assert.equal(prompt?.type, "choice");
   assert.equal(prompt?.data?.source, "discard-after-draw");
   assert.equal(prompt?.options?.length, 4);
-  assert.equal(player.pantheon[0]?.faceUp, false);
+  assert.equal(player.pantheon[0]?.faceUp, true);
 
   engine.act(playerId, { type: "prompt-response", promptId: prompt!.id, value: "moon-draw-three" });
   assert.ok(room.majorDiscard.some((card) => card.instanceId === "moon-draw-three"));
   assert.equal(room.prompts.has(playerId), false);
+  assert.equal(player.pantheon[0]?.faceUp, false);
 });
 
-test("stateFor omits card catalogue templates and tracks room player IDs", () => {
+void test("The Abyss stays pending until the target responds after reconnecting", () => {
+  const engine = new GameEngine();
+  const playerId = engine.createSession("abyss-effect-session-token-01", "First");
+  const opponentToken = "abyss-effect-session-token-02";
+  const opponentId = engine.createSession(opponentToken, "Second");
+  const room = engine.createRoom(playerId, 2, false);
+
+  engine.joinRoom(opponentId, room.code);
+  engine.setReady(opponentId, true);
+  engine.startMatch(playerId);
+
+  const player = room.players.find((entry) => entry.id === playerId)!;
+  const opponent = room.players.find((entry) => entry.id === opponentId)!;
+  const abyss = Object.values(engine.catalogue.templates).find(
+    (entry) => entry.name === "The Abyss",
+  )!;
+  const oldCommander = Object.values(engine.catalogue.templates).find(
+    (entry) => entry.name === "The Fool",
+  )!;
+  const newCommander = Object.values(engine.catalogue.templates).find(
+    (entry) => entry.name === "The Witch",
+  )!;
+  const abyssCard = { instanceId: "abyss-pantheon-card", templateId: abyss.id };
+  const newCommanderCard = { instanceId: "abyss-new-commander", templateId: newCommander.id };
+  player.pantheon = [{ card: abyssCard, faceUp: true }];
+  opponent.commander = { instanceId: "abyss-old-commander", templateId: oldCommander.id };
+  opponent.hand = [newCommanderCard];
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [playerId, opponentId];
+  room.turnIndex = 0;
+  room.activePlayerId = playerId;
+
+  engine.act(playerId, {
+    type: "resolve-pantheon",
+    cardInstanceId: abyssCard.instanceId,
+    targetPlayerId: opponentId,
+  });
+
+  const prompt = room.prompts.get(opponentId);
+  assert.equal(prompt?.data?.source, "abyss");
+  assert.equal(player.pantheon[0]?.faceUp, true);
+  assert.equal(opponent.commander, null);
+  assert.equal(
+    room.log.some((entry) => entry.message.includes("resolved The Abyss")),
+    false,
+  );
+  assert.throws(
+    () => engine.act(playerId, { type: "resolve-pantheon", cardInstanceId: abyssCard.instanceId }),
+    /Finish resolving your Major Arcana effect/,
+  );
+  engine.disconnect(opponentId);
+  assert.equal(engine.createSession(opponentToken, "Second"), opponentId);
+  assert.equal(room.prompts.get(opponentId)?.id, prompt?.id);
+
+  engine.act(opponentId, {
+    type: "prompt-response",
+    promptId: prompt!.id,
+    value: newCommanderCard.instanceId,
+  });
+
+  assert.equal(player.pantheon[0]?.faceUp, false);
+  assert.equal(opponent.commander, newCommanderCard);
+  assert.equal(opponent.commanderFaceUp, true);
+  assert.ok(room.log.some((entry) => entry.message.includes("resolved The Abyss")));
+});
+
+void test("an Instant stays pending through all queued column prompts", () => {
+  const engine = new GameEngine();
+  const playerId = engine.createSession("queued-deploy-session-token-01", "First");
+  const opponentId = engine.createSession("queued-deploy-session-token-02", "Second");
+  const room = engine.createRoom(playerId, 2, false);
+
+  engine.joinRoom(opponentId, room.code);
+  engine.setReady(opponentId, true);
+  engine.startMatch(playerId);
+
+  const player = room.players.find((entry) => entry.id === playerId)!;
+  const magician = Object.values(engine.catalogue.templates).find(
+    (entry) => entry.name === "The Magician",
+  )!;
+  const pentacles = Object.values(engine.catalogue.templates).find(
+    (entry) => entry.cardType === "Minor Arcana" && entry.suit === "Pentacles",
+  )!;
+  player.commander = { instanceId: "queued-deploy-magician", templateId: magician.id };
+  player.passiveUntilRoundEnd = ["The Wild"];
+  room.minorDeck = Array.from({ length: 4 }, (_, index) => ({
+    instanceId: `queued-deploy-card-${index}`,
+    templateId: pentacles.id,
+  }));
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [playerId, opponentId];
+  room.turnIndex = 0;
+  room.activePlayerId = playerId;
+
+  engine.act(playerId, { type: "resolve-instant" });
+
+  let prompt = room.prompts.get(playerId);
+  assert.equal(prompt?.type, "column");
+  assert.equal(player.commanderInstantResolved, false);
+  assert.equal(room.pendingMajorArcanaResolutions.size, 1);
+
+  for (let index = 0; index < 4; index += 1) {
+    engine.act(playerId, {
+      type: "prompt-response",
+      promptId: prompt!.id,
+      value: "Pentacles",
+    });
+    prompt = room.prompts.get(playerId);
+    if (index < 3) {
+      assert.equal(prompt?.type, "column");
+    }
+  }
+
+  assert.equal(room.prompts.has(playerId), false);
+  assert.equal(room.pendingMajorArcanaResolutions.size, 0);
+  assert.equal(player.fieldColumns.Pentacles.length, 4);
+  assert.equal(player.commanderInstantResolved, true);
+});
+
+void test("leaving during an effect waives a recipient prompt or drops the source resolution", () => {
+  for (const leavingRole of ["source", "recipient"] as const) {
+    const engine = new GameEngine();
+    const sourceId = engine.createSession(`leaving-effect-${leavingRole}-source`, "Source");
+    const recipientId = engine.createSession(
+      `leaving-effect-${leavingRole}-recipient`,
+      "Recipient",
+    );
+    const otherId = engine.createSession(`leaving-effect-${leavingRole}-other`, "Other");
+    const room = engine.createRoom(sourceId, 3, false);
+
+    engine.joinRoom(recipientId, room.code);
+    engine.joinRoom(otherId, room.code);
+    engine.setReady(recipientId, true);
+    engine.setReady(otherId, true);
+    engine.startMatch(sourceId);
+
+    const source = room.players.find((entry) => entry.id === sourceId)!;
+    const recipient = room.players.find((entry) => entry.id === recipientId)!;
+    const abyss = Object.values(engine.catalogue.templates).find(
+      (entry) => entry.name === "The Abyss",
+    )!;
+    const oldCommander = Object.values(engine.catalogue.templates).find(
+      (entry) => entry.name === "The Fool",
+    )!;
+    const replacement = Object.values(engine.catalogue.templates).find(
+      (entry) => entry.name === "The Witch",
+    )!;
+    const oldCommanderCard = {
+      instanceId: `leaving-old-${leavingRole}`,
+      templateId: oldCommander.id,
+    };
+    const abyssCard = { instanceId: `leaving-abyss-${leavingRole}`, templateId: abyss.id };
+    source.pantheon = [{ card: abyssCard, faceUp: true }];
+    recipient.commander = oldCommanderCard;
+    recipient.hand = [
+      { instanceId: `leaving-replacement-${leavingRole}`, templateId: replacement.id },
+    ];
+    room.phase = "BATTLE_PHASE";
+    room.turnOrder = [sourceId, recipientId, otherId];
+    room.turnIndex = 0;
+    room.activePlayerId = sourceId;
+
+    engine.act(sourceId, {
+      type: "resolve-pantheon",
+      cardInstanceId: abyssCard.instanceId,
+      targetPlayerId: recipientId,
+    });
+    assert.equal(room.pendingMajorArcanaResolutions.size, 1);
+    assert.ok(room.prompts.has(recipientId));
+
+    engine.leaveRoom(leavingRole === "source" ? sourceId : recipientId);
+
+    assert.equal(room.pendingMajorArcanaResolutions.size, 0);
+    assert.equal(room.prompts.has(recipientId), false);
+    assert.ok(room.purgedPile.some((card) => card.instanceId === oldCommanderCard.instanceId));
+    assert.equal(
+      room.log.some((entry) => entry.message.includes("resolved The Abyss")),
+      leavingRole === "recipient",
+    );
+    if (leavingRole === "recipient") {
+      assert.equal(source.pantheon[0]?.faceUp, false);
+    } else {
+      assert.equal(
+        room.players.some((entry) => entry.id === sourceId),
+        false,
+      );
+    }
+  }
+});
+
+void test("stateFor omits card catalogue templates and tracks room player IDs", () => {
   const engine = new GameEngine();
   const hostId = engine.createSession("state-omit-templates-token-01", "Host");
   const room = engine.createRoom(hostId, 2, true);
@@ -232,7 +515,7 @@ test("stateFor omits card catalogue templates and tracks room player IDs", () =>
   assert.deepEqual(engine.getRoomPlayerIds(room.code), [hostId]);
 });
 
-test("pruneStaleState evicts finished rooms, abandoned matches, and stale sessions", () => {
+void test("pruneStaleState evicts finished rooms, abandoned matches, and stale sessions", () => {
   const engine = new GameEngine(undefined, {
     finishedRoomTtlMs: 1_000,
     emptyWaitingRoomTtlMs: 1_000,
@@ -270,7 +553,7 @@ test("pruneStaleState evicts finished rooms, abandoned matches, and stale sessio
   engine.shutdown();
 });
 
-test("disconnect grace timer removes timed-out players unless they reconnect", async () => {
+void test("disconnect grace timer removes timed-out players unless they reconnect", async () => {
   const engine = new GameEngine(undefined, { disconnectGraceMs: 30 });
   const changes: string[] = [];
   engine.setStateChangeHandler((code) => changes.push(code));
@@ -298,7 +581,7 @@ test("disconnect grace timer removes timed-out players unless they reconnect", a
   engine.shutdown();
 });
 
-test("createRoom enforces maxRooms capacity", () => {
+void test("createRoom enforces maxRooms capacity", () => {
   const engine = new GameEngine(undefined, { maxRooms: 1 });
   const p1 = engine.createSession("cap-session-token-0001", "First");
   const p2 = engine.createSession("cap-session-token-0002", "Second");
@@ -308,7 +591,7 @@ test("createRoom enforces maxRooms capacity", () => {
   engine.shutdown();
 });
 
-test("The Merchant destroys every Pentacle in all players' Fields", () => {
+void test("The Merchant destroys every Pentacle in all players' Fields", () => {
   const engine = new GameEngine();
   const playerId = engine.createSession("merchant-session-token-00001", "First");
   const opponentId = engine.createSession("merchant-session-token-00002", "Second");

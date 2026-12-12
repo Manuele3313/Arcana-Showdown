@@ -1,5 +1,5 @@
 import type { Dispatch, ReactNode, SetStateAction } from "react";
-import { ArrowRight, Crown, DoorOpen, Play, Sparkles } from "lucide-react";
+import { ArrowRight, Crown, DoorOpen, Sparkles } from "lucide-react";
 import type { CardInstance, CardTemplate, GameAction, GameState } from "@arcana-showdown/shared";
 import { CardSprite } from "./CardSprite";
 import type { EffectSource, EffectTargetMode } from "../types/effects";
@@ -284,7 +284,7 @@ export function GameControls({
             </div>
           )}
           {state.phase === "PREPARATION_PHASE" &&
-            state.preparationStage === "commander" &&
+            state.preparationPhaseProgress === "commander" &&
             local?.prepStep === "commander" && (
               <div className="hand-banner">
                 <div>

@@ -14,7 +14,7 @@ export interface CardTemplate {
   id: string;
   name: string;
   number: number;
-  cardType: "Major Arcana" | "Minor Arcana" | "Destiny Card";
+  cardType: "Major Arcana" | "Minor Arcana" | "Destiny";
   isClassic?: boolean;
   suit?: Suit;
   rank?: "Sigil" | "King" | "Queen" | "Knight" | "Page";
@@ -49,7 +49,6 @@ export interface PlayerState {
   commander: CardInstance | null;
   commanderFaceUp: boolean;
   commanderInstantResolved: boolean;
-  commanderInstantLocked: boolean;
   destinySide: DestinySide;
   pantheon: PantheonCard[];
   fieldColumns: Record<Suit, CardInstance[]>;
@@ -112,7 +111,7 @@ export interface GameState {
   numberOfPlayers: 2 | 3 | 4;
   isPublic: boolean;
   phase: GamePhase;
-  preparationStage: "deploy" | "commander";
+  preparationPhaseProgress: "deploy" | "commander";
   round: number;
   winnerId: string | null;
   roundWinnerId: string | null;

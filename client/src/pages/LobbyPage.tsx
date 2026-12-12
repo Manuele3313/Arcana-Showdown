@@ -25,7 +25,7 @@ export function LobbyPage({ socket, playerId, nickname, onNickname, rooms, state
   const [isPublic, setIsPublic] = useState(true);
   const navigate = useNavigate();
   useEffect(() => {
-    if (state) navigate(`/room/${state.roomCode}`);
+    if (state) void navigate(`/room/${state.roomCode}`);
   }, [state, navigate]);
   const loggedIn = !!playerId && !!nickname;
   const submitNickname = () => onNickname(name);

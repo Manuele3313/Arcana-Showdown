@@ -588,8 +588,8 @@
   pointer-events: none;
   opacity: 0;
 }
-.modal-card {
-  width: min(510px, 100%);
+.modal {
+  width: 90vw;
   max-height: min(84vh, 900px);
   overflow: hidden;
   display: flex;
@@ -608,37 +608,34 @@
     scale 0.18s ease-out;
 }
 @starting-style {
-  .modal-card {
+  .modal {
     opacity: 0;
     translate: 0 16px;
     scale: 0.98;
   }
 }
-.modal-backdrop[data-closing] .modal-card {
+.modal-backdrop[data-closing] .modal {
   opacity: 0;
   translate: 0 12px;
 }
 @media (prefers-reduced-motion: reduce) {
   .modal-backdrop,
-  .modal-card {
+  .modal {
     transition-duration: 0.1s;
   }
-  .modal-card {
+  .modal {
     translate: none;
     scale: none;
   }
   @starting-style {
-    .modal-card {
+    .modal {
       translate: none;
       scale: none;
     }
   }
-  .modal-backdrop[data-closing] .modal-card {
+  .modal-backdrop[data-closing] .modal {
     translate: none;
   }
-}
-.modal-wide {
-  width: 90vw;
 }
 .modal-title {
   display: flex;

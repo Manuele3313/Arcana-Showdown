@@ -33,9 +33,13 @@ function log(
   data: Record<string, unknown> = {},
 ): void {
   const entry = JSON.stringify({ ts: new Date().toISOString(), level, event, ...data });
-  if (level === "error") console.error(entry);
-  else if (level === "warn") console.warn(entry);
-  else console.info(entry);
+  if (level === "error") {
+    console.error(entry);
+  } else if (level === "warn") {
+    console.warn(entry);
+  } else {
+    console.info(entry);
+  }
 }
 
 const app = express();
@@ -91,7 +95,9 @@ if (shouldServeClient) {
 function broadcastRoomListIfChanged(): void {
   const rooms = engine.listPublicRooms();
   const snapshot = JSON.stringify(rooms);
-  if (snapshot === lastPublicRoomsJson) return;
+  if (snapshot === lastPublicRoomsJson) {
+    return;
+  }
   lastPublicRoomsJson = snapshot;
   io.emit("room:list", rooms);
 }
@@ -99,7 +105,9 @@ function broadcastRoomListIfChanged(): void {
 function sendRoomState(code: string): void {
   for (const playerId of engine.getRoomPlayerIds(code)) {
     const socketId = activeSockets.get(playerId);
-    if (!socketId) continue;
+    if (!socketId) {
+      continue;
+    }
     const socket = io.sockets.sockets.get(socketId);
     const game = engine.getRoomFor(playerId);
     if (socket && game?.code === code) {
@@ -137,7 +145,9 @@ io.on("connection", (socket) => {
       if (existingSocketId && existingSocketId !== socket.id) {
         const previousSocket = io.sockets.sockets.get(existingSocketId);
         const existingRoom = engine.getRoomFor(playerId);
-        if (previousSocket && existingRoom) previousSocket.leave(existingRoom.code);
+        if (previousSocket && existingRoom) {
+          void previousSocket.leave(existingRoom.code);
+        }
       }
       if (previousRoom && previousRoom !== playerId) {
         socketPlayers.delete(socket.id);
@@ -147,7 +157,7 @@ io.on("connection", (socket) => {
       socket.emit("session:ready", { playerId, sessionToken: data.sessionToken });
       const game = engine.getRoomFor(playerId);
       if (game) {
-        socket.join(game.code);
+        void socket.join(game.code);
         sendRoomState(game.code);
       }
     } catch (error) {
@@ -159,7 +169,7 @@ io.on("connection", (socket) => {
     try {
       const playerId = requirePlayer(socket.id);
       const room = engine.createRoom(playerId, numberOfPlayers, isPublic);
-      socket.join(room.code);
+      void socket.join(room.code);
       sendRoomState(room.code);
     } catch (error) {
       fail(socket.id, error);
@@ -173,7 +183,7 @@ io.on("connection", (socket) => {
         throw new Error("Room codes contain exactly four letters or numbers.");
       }
       const room = engine.joinRoom(playerId, code);
-      socket.join(room.code);
+      void socket.join(room.code);
       sendRoomState(room.code);
     } catch (error) {
       fail(socket.id, error);
@@ -185,7 +195,7 @@ io.on("connection", (socket) => {
       const playerId = requirePlayer(socket.id);
       const code = engine.leaveRoom(playerId);
       if (code) {
-        socket.leave(code);
+        void socket.leave(code);
         sendRoomState(code);
       }
     } catch (error) {
@@ -233,17 +243,25 @@ io.on("connection", (socket) => {
   socket.on("disconnect", () => {
     const playerId = socketPlayers.get(socket.id);
     socketPlayers.delete(socket.id);
-    if (!playerId) return;
-    if (activeSockets.get(playerId) !== socket.id) return;
+    if (!playerId) {
+      return;
+    }
+    if (activeSockets.get(playerId) !== socket.id) {
+      return;
+    }
     activeSockets.delete(playerId);
     const code = engine.disconnect(playerId);
-    if (code) sendRoomState(code);
+    if (code) {
+      sendRoomState(code);
+    }
   });
 });
 
 function requirePlayer(socketId: string): string {
   const id = socketPlayers.get(socketId);
-  if (!id) throw new Error("Restore your session before taking this action.");
+  if (!id) {
+    throw new Error("Restore your session before taking this action.");
+  }
   return id;
 }
 
@@ -267,7 +285,9 @@ httpServer.listen(port, () => {
 
 let shuttingDown = false;
 function shutdown(signal: string): void {
-  if (shuttingDown) return;
+  if (shuttingDown) {
+    return;
+  }
   shuttingDown = true;
   log("info", "server.shutdown", { signal });
   clearInterval(cleanupTimer);
@@ -277,7 +297,7 @@ function shutdown(signal: string): void {
     process.exit(1);
   }, 5000);
   forceExit.unref();
-  io.close(() => {
+  void io.close(() => {
     if (httpServer.listening) {
       httpServer.close(() => process.exit(0));
     } else {

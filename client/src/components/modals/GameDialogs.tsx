@@ -7,7 +7,6 @@ import {
   type GameState,
   type Suit,
 } from "@arcana-showdown/shared";
-import { Users } from "lucide-react";
 import { CardSprite } from "../CardSprite";
 import { Modal, ModalPresence } from "./Modal";
 import type {
@@ -99,7 +98,6 @@ export function GameDialogs({
   selectedIds,
   unresolvedModal,
   setUnresolvedModal,
-  onLeave,
 }: GameDialogsProps) {
   const fieldColumnsCardsFor = (player: { fieldColumns: Record<Suit, CardInstance[]> }) =>
     SUITS.flatMap((suit) => player.fieldColumns[suit].map((card) => ({ card, suit })));
@@ -115,14 +113,18 @@ export function GameDialogs({
     </div>
   );
   const submitSelectedIds = () => {
-    if (!pendingTargetSelection) return;
+    if (!pendingTargetSelection) {
+      return;
+    }
     resolveTargetSelection(pendingTargetSelection, {
       selectedCardIds: selectionCardIds,
     });
   };
   const renderTargetSelectionContent = () => {
     const selection = pendingTargetSelection;
-    if (!selection) return null;
+    if (!selection) {
+      return null;
+    }
     const chooseCard = (
       card: CardInstance,
       target: {
@@ -166,12 +168,14 @@ export function GameDialogs({
     const opponentChoiceList = () => {
       const key = selection.name.toLowerCase().replace(/[^a-z]/g, "");
       const choices = opponents.filter((opponent) => {
-        if (key === "theassassin" || key === "thehighpriestess") return opponent.handCount > 0;
-        if (key === "theabyss") return opponent.hasCommander;
+        if (key === "theassassin" || key === "thehighpriestess") {
+          return opponent.handCount > 0;
+        }
+        if (key === "theabyss") {
+          return opponent.hasCommander;
+        }
         if (key === "envy" && selection.source === "pantheon") {
-          return (
-            opponent.hasCommander && !opponent.turnEnded && state.turnOrder.includes(opponent.id)
-          );
+          return opponent.hasCommander && state.turnOrder.includes(opponent.id);
         }
         return true;
       });
@@ -237,8 +241,7 @@ export function GameDialogs({
           </div>
         );
       case "lovers": {
-        const blockedByFool = template(local?.commander)?.name === "The Fool";
-        const groups = blockedByFool ? [] : opponentCardGroups(eligibleMajorPantheonCard);
+        const groups = opponentCardGroups(eligibleMajorPantheonCard);
         return groups.length ? (
           <div className="effect-target-groups">
             {groups.map(({ opponent, cards }) => (
@@ -258,7 +261,7 @@ export function GameDialogs({
             ))}
           </div>
         ) : (
-          <p className="modal-intro">No eligible face-up Major Arcana can be swapped.</p>
+          <p className="modal-intro">No face-up Major Arcana can be swapped.</p>
         );
       }
       case "world": {
@@ -604,29 +607,22 @@ export function GameDialogs({
     <>
       <ModalPresence>
         {prompt && !fatePrompt && !replacementPrompt && (
-          <Modal
-            title={prompt.title}
-            onClose={() => {}}
-            wide={prompt.type === "choice" && prompt.data?.source === "discard-after-draw"}
-          >
+          <Modal title={prompt.title} onClose={() => {}}>
             {prompt.type === "commander" ? (
               <>
-                <div className="commander-prompt-options">
+                <div className="effect-target-cards">
                   {prompt.options?.map((option) => {
                     const card = local?.hand.find((item) => item.instanceId === option.id);
                     return (
-                      <button
-                        type="button"
-                        className={`commander-prompt-card ${promptChoices[0] === option.id ? "commander-prompt-card-selected" : ""}`}
-                        onClick={() => setPromptChoices([option.id])}
-                        key={option.id}
-                      >
+                      <div className="effect-target-card" key={option.id}>
                         <CardSprite
                           template={template(card)}
-                          selected={promptChoices[0] === option.id}
+                          onClick={() => {
+                            submitPrompt(option.id);
+                            setPromptChoices([]);
+                          }}
                         />
-                        <span>{option.label}</span>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -635,7 +631,9 @@ export function GameDialogs({
                     className="button button-primary"
                     disabled={!promptChoices[0]}
                     onClick={() => {
-                      if (promptChoices[0]) submitPrompt(promptChoices[0]);
+                      if (promptChoices[0]) {
+                        submitPrompt(promptChoices[0]);
+                      }
                       setPromptChoices([]);
                     }}
                   >
@@ -694,7 +692,6 @@ export function GameDialogs({
                   : `Purged Major Arcana (${selectedDiscard.length})`
             }
             onClose={() => setInspectPile(null)}
-            wide
           >
             <div className="discard-pile-view">
               <div className="discard-pile-instructions">
@@ -750,12 +747,13 @@ export function GameDialogs({
         {inspectOpponentPantheon &&
           (() => {
             const opponent = opponents.find((player) => player.id === inspectOpponentPantheon);
-            if (!opponent) return null;
+            if (!opponent) {
+              return null;
+            }
             return (
               <Modal
                 title={`${opponent.nickname}'s Pantheon (${opponent.pantheon.length})`}
                 onClose={() => setInspectOpponentPantheon(null)}
-                wide
               >
                 <div className="discard-pile-view">
                   <div className="discard-pile-instructions">
@@ -817,18 +815,6 @@ export function GameDialogs({
               setPendingTargetSelection(null);
               setSelectionCardIds([]);
             }}
-            wide={[
-              "columns",
-              "lovers",
-              "world",
-              "justice",
-              "pantheon-pair",
-              "discard",
-              "fieldColumns",
-              "own-fieldColumns-multi",
-              "opponents-fieldColumns-multi",
-              "move-fieldColumns-card",
-            ].includes(pendingTargetSelection.mode)}
           >
             <p className="modal-intro">{pendingTargetSelection.effect}</p>
             {renderTargetSelectionContent()}
@@ -842,7 +828,7 @@ export function GameDialogs({
             onClose={() => setPendingPantheonActivation(null)}
           >
             <p className="modal-intro">{pendingPantheonActivation.effect}</p>
-            <p className="warning-copy">Activating this effect will turn the card face-down.</p>
+            <p className="warning-copy">Resolving this effect will turn the card face-down.</p>
             <div className="modal-actions">
               <button
                 className="button button-secondary"

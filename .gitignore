@@ -15,3 +15,5 @@ shared/dist/
 *.tsbuildinfo
 .vscode/
 .vite-hooks/
+.oxfmtrc.json
+.oxlintrc.json

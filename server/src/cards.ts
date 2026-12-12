@@ -41,11 +41,15 @@ export function loadCardsfromCSV(
 
   rows.forEach((row, index) => {
     const cardType = clean(row.Card_Type);
-    if (!cardType) return;
+    if (!cardType) {
+      return;
+    }
     const name = clean(row.Name);
     const number = Number(clean(row.Number) ?? 0);
     if (cardType === "Major Arcana") {
-      if (!name || index >= 44) throw new Error(`Invalid Major Arcana CSV row ${index + 2}`);
+      if (!name || index >= 44) {
+        throw new Error(`Invalid Major Arcana CSV row ${index + 2}`);
+      }
       const isClassic = index % 2 === 1;
       const template: CardTemplate = {
         id: `major-${index}`,
@@ -63,8 +67,9 @@ export function loadCardsfromCSV(
       templates[template.id] = template;
     } else if (cardType === "Minor Arcana") {
       const suitValue = clean(row.Minor_Arcana_Suit);
-      if (!name || !SUITS.includes(suitValue as Suit))
+      if (!name || !SUITS.includes(suitValue as Suit)) {
         throw new Error(`Invalid Minor Arcana CSV row ${index + 2}`);
+      }
       const suit = suitValue as Suit;
       const template: CardTemplate = {
         id: `minor-${suit.toLowerCase()}-${name.toLowerCase()}`,
@@ -81,7 +86,7 @@ export function loadCardsfromCSV(
       };
       minorTemplates.push(template);
       templates[template.id] = template;
-    } else if (cardType === "Destiny Card") {
+    } else if (cardType === "Destiny") {
       const side = destinyTemplates.length === 0 ? "FATE" : "DOOM";
       const template: CardTemplate = {
         id: `destiny-${side.toLowerCase()}`,
@@ -116,7 +121,9 @@ export function loadCardsfromCSV(
     destinyTemplates,
     templateFor(instance) {
       const template = templates[instance.templateId];
-      if (!template) throw new Error(`Unknown card template: ${instance.templateId}`);
+      if (!template) {
+        throw new Error(`Unknown card template: ${instance.templateId}`);
+      }
       return template;
     },
   };
@@ -137,8 +144,9 @@ export function createDecks(catalogue: CardCatalogue): {
       minor.push({ instanceId: `${template.id}-${copy + 1}`, templateId: template.id });
     }
   }
-  if (major.length !== 44 || minor.length !== 56)
+  if (major.length !== 44 || minor.length !== 56) {
     throw new Error(`Decks construction failed: ${major.length} major, ${minor.length} minor`);
+  }
   return { major, minor };
 }
 

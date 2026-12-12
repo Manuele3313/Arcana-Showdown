@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createDecks, loadCardsfromCSV } from "./cards.js";
 
-test("CSV loader parses canonical Major, Minor, and Destiny templates", () => {
+void test("CSV loader parses canonical Major, Minor, and Destiny templates", () => {
   const catalogue = loadCardsfromCSV();
   assert.equal(catalogue.majorTemplates.length, 44);
   assert.equal(catalogue.minorTemplates.length, 16);
@@ -20,7 +20,7 @@ test("CSV loader parses canonical Major, Minor, and Destiny templates", () => {
   );
 });
 
-test("deck construction expands the 16 Minor templates into 52 unique instances", () => {
+void test("deck construction expands the 16 Minor templates into 52 unique instances", () => {
   const { major, minor } = createDecks(loadCardsfromCSV());
   assert.equal(major.length, 44);
   assert.equal(minor.length, 52);

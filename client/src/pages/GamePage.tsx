@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowRight, Crown, DoorOpen, LogOut, Play, Sparkles, Users } from "lucide-react";
+import { LogOut, Play, Sparkles } from "lucide-react";
 import {
   type CardInstance,
   type CardTemplate,
@@ -36,22 +36,52 @@ import type {
 function effectTargetMode(name: string, effect: "instant" | "pantheon"): EffectTargetMode | null {
   const key = name.toLowerCase().replace(/[^a-z]/g, "");
   if (effect === "instant") {
-    if (key === "hope") return "hand";
-    if (key === "thehierophant") return "columns";
-    if (key === "thelovers") return "lovers";
-    if (["theassassin", "thehighpriestess", "darkness"].includes(key)) return "opponent";
-    if (key === "justice") return "justice";
-    if (key === "theempress") return "hand-multi";
-    if (key === "thehangedman") return "field";
-    if (key === "mind" || key === "temperance") return "discard";
+    if (key === "hope") {
+      return "hand";
+    }
+    if (key === "thehierophant") {
+      return "columns";
+    }
+    if (key === "thelovers") {
+      return "lovers";
+    }
+    if (["theassassin", "thehighpriestess", "darkness"].includes(key)) {
+      return "opponent";
+    }
+    if (key === "justice") {
+      return "justice";
+    }
+    if (key === "theempress") {
+      return "hand-multi";
+    }
+    if (key === "thehangedman") {
+      return "field";
+    }
+    if (key === "mind" || key === "temperance") {
+      return "discard";
+    }
   } else {
-    if (key === "theworld") return "world";
-    if (key === "theabyss" || key === "envy") return "opponent";
-    if (key === "themagician") return "hand";
-    if (key === "temperance") return "pantheon-pair";
-    if (key === "judgement") return "discard";
-    if (key === "wheeloffortune") return "suit";
-    if (key === "thedevil") return "own-field-multi";
+    if (key === "theworld") {
+      return "world";
+    }
+    if (key === "theabyss" || key === "envy") {
+      return "opponent";
+    }
+    if (key === "themagician") {
+      return "hand";
+    }
+    if (key === "temperance") {
+      return "pantheon-pair";
+    }
+    if (key === "judgement") {
+      return "discard";
+    }
+    if (key === "wheeloffortune") {
+      return "suit";
+    }
+    if (key === "thedevil") {
+      return "own-field-multi";
+    }
   }
   return null;
 }
@@ -98,8 +128,8 @@ export function GamePage({
     useState<PendingTargetSelection | null>(null);
   const [selectionCardIds, setSelectionCardIds] = useState<string[]>([]);
   const [selectedSuit, setSelectedSuit] = useState<Suit>("Pentacles");
-  const [selectedColumn, setSelectedColumn] = useState<Suit>("Pentacles");
-  const [selectedEffectChoice, setSelectedEffectChoice] = useState("instant");
+  const [selectedColumn] = useState<Suit>("Pentacles");
+  const [selectedEffectChoice] = useState("instant");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [promptChoices, setPromptChoices] = useState<string[]>([]);
   const [fateSelectionOpen, setFateSelectionOpen] = useState(false);
@@ -127,10 +157,14 @@ export function GamePage({
     setFateSelectionOpen(false);
   }, [state?.phase, state?.round, local?.prepStep]);
   useEffect(() => {
-    if (!active || local?.destinySide !== "FATE" || !local.hand.length) setFateSelectionOpen(false);
+    if (!active || local?.destinySide !== "FATE" || !local.hand.length) {
+      setFateSelectionOpen(false);
+    }
   }, [active, local?.destinySide, local?.hand.length]);
   useEffect(() => {
-    if (activeTab !== "chat" || !chatMessagesRef.current) return;
+    if (activeTab !== "chat" || !chatMessagesRef.current) {
+      return;
+    }
     chatMessagesRef.current.scrollTop = chatMessagesRef.current.scrollHeight;
   }, [state?.chat.length, activeTab]);
 
@@ -183,7 +217,7 @@ export function GamePage({
       </main>
     );
   }
-  if (state.status === "waiting")
+  if (state.status === "waiting") {
     return (
       <main className="lobby-page">
         <WaitingRoom socket={socket} playerId={playerId} state={state} />
@@ -192,6 +226,7 @@ export function GamePage({
         </button>
       </main>
     );
+  }
 
   const canAct = state.phase === "BATTLE_PHASE" && active;
   const template = (card: CardInstance | null | undefined) =>
@@ -211,7 +246,9 @@ export function GamePage({
         : source === "resolve-passive"
           ? "own-field-multi"
           : effectTargetMode(name, source));
-    if (!mode) return false;
+    if (!mode) {
+      return false;
+    }
     setPendingTargetSelection({ source, mode, cardInstanceId, name, effect });
     setSelectionCardIds([]);
     setSelectedIds([]);
@@ -253,9 +290,13 @@ export function GamePage({
     setSelectedIds([]);
   };
   const beginInstantResolution = () => {
-    if (!local?.commander) return;
+    if (!local?.commander) {
+      return;
+    }
     const currentTemplate = template(local.commander);
-    if (!currentTemplate) return;
+    if (!currentTemplate) {
+      return;
+    }
     if (
       beginTargetSelection(
         "instant",
@@ -263,8 +304,9 @@ export function GamePage({
         currentTemplate.name,
         currentTemplate.instantEffect ?? "",
       )
-    )
+    ) {
       return;
+    }
     emit({
       type: "resolve-instant",
       targetPlayerId: selectedTarget || undefined,
@@ -278,7 +320,9 @@ export function GamePage({
     });
   };
   const beginPantheonResolution = (cardInstanceId: string, name: string, effect: string) => {
-    if (beginTargetSelection("pantheon", cardInstanceId, name, effect)) return;
+    if (beginTargetSelection("pantheon", cardInstanceId, name, effect)) {
+      return;
+    }
     setPendingPantheonActivation({ cardInstanceId, name, effect });
   };
   const beginMinorResolution = (
@@ -292,7 +336,9 @@ export function GamePage({
     } else if (mode === "opponents-field-multi") {
       onError("Select Minor Arcana from an opponent's Field.");
     }
-    if (beginTargetSelection("minor", cardInstanceId, name, effect, mode)) return;
+    if (beginTargetSelection("minor", cardInstanceId, name, effect, mode)) {
+      return;
+    }
     emit({
       type: "resolve-minor-arcana",
       cardInstanceId,
@@ -306,21 +352,29 @@ export function GamePage({
   const getPileCards = (
     pile: "major" | "minor" | "purged" | null,
   ): Array<CardInstance & { template: CardTemplate }> => {
-    if (!state) return [];
+    if (!state) {
+      return [];
+    }
     if (pile === "major") {
-      if (state.majorDiscardCards?.length) return state.majorDiscardCards;
+      if (state.majorDiscardCards?.length) {
+        return state.majorDiscardCards;
+      }
       return (state.majorDiscard ?? [])
         .map((c) => ({ ...c, template: templates[c.templateId]! }))
         .filter((c) => Boolean(c.template));
     }
     if (pile === "minor") {
-      if (state.minorDiscardCards?.length) return state.minorDiscardCards;
+      if (state.minorDiscardCards?.length) {
+        return state.minorDiscardCards;
+      }
       return (state.minorDiscard ?? [])
         .map((c) => ({ ...c, template: templates[c.templateId]! }))
         .filter((c) => Boolean(c.template));
     }
     if (pile === "purged") {
-      if (state.purgedCards?.length) return state.purgedCards;
+      if (state.purgedCards?.length) {
+        return state.purgedCards;
+      }
       return (state.purgedPile ?? [])
         .map((c) => ({ ...c, template: templates[c.templateId]! }))
         .filter((c) => Boolean(c.template));
@@ -348,8 +402,7 @@ export function GamePage({
   const unresolvedEffects =
     (!!local?.commander &&
       !!templates[local.commander.templateId]?.instantEffect &&
-      !local.commanderInstantResolved &&
-      !local.commanderInstantLocked) ||
+      !local.commanderInstantResolved) ||
     !!local?.playedMinor.some(
       (entry) => !entry.effectResolved && !!templates[entry.card.templateId]?.passiveEffect,
     );
@@ -388,6 +441,7 @@ export function GamePage({
       suit: cardTemplate?.suit ?? "",
     };
   };
+  // TODO: change the name of "player"
   const boardStateFor = (
     player: GameState["players"][number] | GameState["localPlayer"],
   ): PlayerBoardState => {
@@ -409,7 +463,9 @@ export function GamePage({
             imageUrl: "",
             suit: "",
           };
-      if (!entry.faceUp) hiddenCardIds.add(card.id);
+      if (!entry.faceUp) {
+        hiddenCardIds.add(card.id);
+      }
       pantheonFaceUp.set(card.id, entry.faceUp);
       return card;
     });
@@ -424,12 +480,13 @@ export function GamePage({
             suit: "",
           }
         : null;
-    if (commander?.id.startsWith("hidden-")) hiddenCardIds.add(commander.id);
+    if (commander?.id.startsWith("hidden-")) {
+      hiddenCardIds.add(commander.id);
+    }
     if (
       player.commander &&
       templates[player.commander.templateId]?.instantEffect &&
-      !player.commanderInstantResolved &&
-      !player.commanderInstantLocked
+      !player.commanderInstantResolved
     ) {
       unresolvedCommanderEffectIds.add(commander!.id);
     }
@@ -543,7 +600,9 @@ export function GamePage({
         />
       );
     }
-    if (!instance) return <CardSprite faceDown />;
+    if (!instance) {
+      return <CardSprite faceDown />;
+    }
 
     const suitByZone = {
       pentacles: "Pentacles",
@@ -598,8 +657,10 @@ export function GamePage({
   };
   const localRenderCard = (card: CardData, zone: PlayerBoardZone, index: number) =>
     renderBoardCard(card, zone, index, playerId, true);
-  const localRenderZoneAction = (zone: PlayerBoardZone, card: CardData, _index: number) => {
-    if (!local || !canAct) return null;
+  const localRenderZoneAction = (zone: PlayerBoardZone, _card: CardData, _index: number) => {
+    if (!local || !canAct) {
+      return null;
+    }
     if (zone === "destiny" && local.destinySide === "FATE" && local.hand.length > 0) {
       return (
         <button
@@ -617,8 +678,7 @@ export function GamePage({
       zone === "commander" &&
       local.commander &&
       templates[local.commander.templateId]?.instantEffect &&
-      !local.commanderInstantResolved &&
-      !local.commanderInstantLocked
+      !local.commanderInstantResolved
     ) {
       return (
         <button
@@ -633,10 +693,14 @@ export function GamePage({
   };
   const localRenderFieldAction = (suit: Suit) => {
     if (pendingTargetSelection) {
-      if (pendingTargetSelection.mode !== "move-field-card") return null;
+      if (pendingTargetSelection.mode !== "move-field-card") {
+        return null;
+      }
       const selectedId = pendingTargetSelection.selectedCardId;
       const sourceSuit = selectedId && local ? fieldSuitForCard(local, selectedId) : undefined;
-      if (!selectedId || sourceSuit === suit) return null;
+      if (!selectedId || sourceSuit === suit) {
+        return null;
+      }
       return (
         <button
           type="button"
@@ -665,8 +729,12 @@ export function GamePage({
   };
   const effectFieldAction = (boardPlayerId: string, suit: Suit) => {
     const selection = pendingTargetSelection;
-    if (!selection || selection.mode !== "columns") return null;
-    if (selection.source !== "instant" || boardPlayerId === playerId) return null;
+    if (!selection || selection.mode !== "columns") {
+      return null;
+    }
+    if (selection.source !== "instant" || boardPlayerId === playerId) {
+      return null;
+    }
     return (
       <button
         type="button"
@@ -686,9 +754,15 @@ export function GamePage({
     !!commander && visible && !!templates[commander.templateId]?.distortionEffect;
   const playerColorIndex = (id: string): 1 | 2 | 3 | 4 => {
     const index = state.players.findIndex((player) => player.id === id);
-    if (index <= 0) return 1;
-    if (index === 1) return 2;
-    if (index === 2) return 3;
+    if (index <= 0) {
+      return 1;
+    }
+    if (index === 1) {
+      return 2;
+    }
+    if (index === 2) {
+      return 3;
+    }
     return 4;
   };
   const opponentBoard = (opponent: GameState["players"][number], index: number) => {

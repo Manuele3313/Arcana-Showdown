@@ -86,7 +86,7 @@ CARD_SPRITE_MAP.minor_back = {
 };
 
 export function spriteFor(template: CardTemplate): SpriteLocation | undefined {
-  if (template.cardType === "Destiny Card") {
+  if (template.cardType === "Destiny") {
     return template.name.toUpperCase().includes("DOOM")
       ? CARD_SPRITE_MAP["destiny-doom"]
       : CARD_SPRITE_MAP["destiny-fate"];

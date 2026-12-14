@@ -80,10 +80,12 @@ export function Modal({
   title,
   children,
   onClose,
+  wide = false,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
+  wide?: boolean;
 }) {
   const { isClosing, backdropRef } = useContext(ModalPresenceContext);
 
@@ -99,7 +101,12 @@ export function Modal({
         }
       }}
     >
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
+      <div
+        className={wide ? "modal modal-wide" : "modal"}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
         <div className="modal-title">
           <h2>{title}</h2>
         </div>

@@ -8,6 +8,7 @@ import {
   type Suit,
 } from "@arcana-showdown/shared";
 import { CardSprite } from "../CardSprite";
+import { MindEffectModal } from "./MindEffectModal";
 import { Modal, ModalPresence } from "./Modal";
 import type {
   PendingPantheonActivation,
@@ -129,6 +130,7 @@ export function GameDialogs({
       card: CardInstance,
       target: {
         cardInstanceId?: string;
+        commanderChoiceId?: string;
         targetPlayerId?: string;
         targetCardId?: string;
         choice?: string;
@@ -166,16 +168,16 @@ export function GameDialogs({
       card: CardInstance;
     } => !!entry.card && entry.faceUp;
     const opponentChoiceList = () => {
-      const key = selection.name.toLowerCase().replace(/[^a-z]/g, "");
+      const cardName = selection.name;
       const choices = opponents.filter((opponent) => {
-        if (key === "theassassin" || key === "thehighpriestess") {
+        if (cardName === "The Assassin" || cardName === "The High Priestess") {
           return opponent.handCount > 0;
         }
-        if (key === "theabyss") {
+        if (cardName === "The Abyss" && selection.source === "pantheon") {
           return opponent.hasCommander;
         }
-        if (key === "envy" && selection.source === "pantheon") {
-          return opponent.hasCommander && state.turnOrder.includes(opponent.id);
+        if (cardName === "Envy" && selection.source === "pantheon") {
+          return opponent.hasCommander;
         }
         return true;
       });
@@ -261,7 +263,7 @@ export function GameDialogs({
             ))}
           </div>
         ) : (
-          <p className="modal-intro">No face-up Major Arcana can be swapped.</p>
+          <p className="modal-intro">No face up Major Arcana can be swapped.</p>
         );
       }
       case "world": {
@@ -282,38 +284,7 @@ export function GameDialogs({
           </div>
         ) : (
           <p className="modal-intro">
-            There are no face-down Major Arcana in your Pantheon to turn face-up.
-          </p>
-        );
-      }
-      case "justice": {
-        const localfieldColumnsCount = local ? fieldColumnsCountFor(local) : 0;
-        const groups = opponentCardGroups(visiblePantheonCard);
-        const eligible = groups.filter(
-          ({ opponent }) => fieldColumnsCountFor(opponent) > localfieldColumnsCount,
-        );
-        return eligible.length ? (
-          <div className="effect-target-groups">
-            {eligible.map(({ opponent, cards }) => (
-              <section className="effect-target-group" key={opponent.id}>
-                <h3>{opponent.nickname}</h3>
-                <div className="effect-target-cards">
-                  {cards.map((entry) =>
-                    cardOption(entry.card!, () =>
-                      chooseCard(entry.card!, {
-                        targetPlayerId: opponent.id,
-                        targetCardId: entry.card!.instanceId,
-                      }),
-                    ),
-                  )}
-                </div>
-              </section>
-            ))}
-          </div>
-        ) : (
-          <p className="modal-intro">
-            No opponent has more Minor Arcana in their fieldColumns and a visible Pantheon card to
-            target.
+            There are no face down Major Arcana in your Pantheon to turn face up.
           </p>
         );
       }
@@ -328,7 +299,7 @@ export function GameDialogs({
         if (!selection.selectedCardId) {
           return ownChoices.length ? (
             <>
-              <p className="modal-intro">First, choose a face-up Major Arcana in your Pantheon.</p>
+              <p className="modal-intro">First, choose a face up Major Arcana in your Pantheon.</p>
               <div className="effect-target-cards">
                 {ownChoices.map((entry) =>
                   cardOption(entry.card, () =>
@@ -342,7 +313,7 @@ export function GameDialogs({
             </>
           ) : (
             <p className="modal-intro">
-              You have no eligible face-up Major Arcana in your Pantheon.
+              You have no eligible face up Major Arcana in your Pantheon.
             </p>
           );
         }
@@ -350,7 +321,7 @@ export function GameDialogs({
         return groups.length ? (
           <>
             <p className="modal-intro">
-              Now choose a face-up Major Arcana in an opponent's Pantheon.
+              Now choose a face up Major Arcana in an opponent's Pantheon.
             </p>
             <div className="effect-target-groups">
               {groups.map(({ opponent, cards }) => (
@@ -372,7 +343,7 @@ export function GameDialogs({
             </div>
           </>
         ) : (
-          <p className="modal-intro">No opponent has an eligible face-up Major Arcana.</p>
+          <p className="modal-intro">No opponent has an eligible face up Major Arcana.</p>
         );
       }
       case "hand": {
@@ -386,11 +357,11 @@ export function GameDialogs({
               cardOption(card, () =>
                 chooseCard(
                   card,
-                  selection.name === "The Magician"
-                    ? { choice: card.instanceId }
-                    : selection.name === "Hope"
-                      ? { cardInstanceId: card.instanceId, choice: "instant" }
-                      : { targetCardId: card.instanceId },
+                  selection.name === "Time" ||
+                    selection.name === "The Wounded" ||
+                    selection.name === "Hope"
+                    ? { commanderChoiceId: card.instanceId }
+                    : { targetCardId: card.instanceId },
                 ),
               ),
             )}
@@ -539,11 +510,12 @@ export function GameDialogs({
           </>
         );
       }
+      //TODO: Remove?
       case "move-field-card":
         if (!selection.selectedCardId) {
           return local ? (
             <>
-              <p className="modal-intro">Choose a Minor Arcana in your fieldColumns to move.</p>
+              <p className="modal-intro">Choose a Minor Arcana in your Columns to move.</p>
               <div className="effect-target-cards">
                 {fieldColumnsCardsFor(local).map(({ card }) =>
                   cardOption(card, () =>
@@ -584,6 +556,7 @@ export function GameDialogs({
             </div>
           </>
         );
+      //TODO: This is wrong. Change the layout
       case "suit":
         return (
           <div className="effect-target-opponents">
@@ -595,7 +568,6 @@ export function GameDialogs({
                 onClick={() => resolveTargetSelection(selection, { targetSuit: suit })}
               >
                 <strong>{suit}</strong>
-                <small>Choose this suit</small>
               </button>
             ))}
           </div>
@@ -607,7 +579,7 @@ export function GameDialogs({
     <>
       <ModalPresence>
         {prompt && !fatePrompt && !replacementPrompt && (
-          <Modal title={prompt.title} onClose={() => {}}>
+          <Modal title={prompt.title} onClose={() => {}} wide>
             {prompt.type === "commander" ? (
               <>
                 <div className="effect-target-cards">
@@ -692,6 +664,7 @@ export function GameDialogs({
                   : `Purged Major Arcana (${selectedDiscard.length})`
             }
             onClose={() => setInspectPile(null)}
+            wide
           >
             <div className="discard-pile-view">
               <div className="discard-pile-instructions">
@@ -754,6 +727,7 @@ export function GameDialogs({
               <Modal
                 title={`${opponent.nickname}'s Pantheon (${opponent.pantheon.length})`}
                 onClose={() => setInspectOpponentPantheon(null)}
+                wide
               >
                 <div className="discard-pile-view">
                   <div className="discard-pile-instructions">
@@ -808,27 +782,42 @@ export function GameDialogs({
           })()}
       </ModalPresence>
       <ModalPresence>
-        {pendingTargetSelection && !screenSelectionMode && (
-          <Modal
-            title={`Choose for ${pendingTargetSelection.name}`}
-            onClose={() => {
-              setPendingTargetSelection(null);
-              setSelectionCardIds([]);
-            }}
-          >
-            <p className="modal-intro">{pendingTargetSelection.effect}</p>
-            {renderTargetSelectionContent()}
-          </Modal>
-        )}
+        {pendingTargetSelection &&
+          !screenSelectionMode &&
+          (pendingTargetSelection.name === "Mind" ? (
+            <MindEffectModal
+              cards={state.majorDiscard}
+              hand={local?.hand ?? []}
+              templates={templates}
+              onChoose={(selection) => resolveTargetSelection(pendingTargetSelection, selection)}
+              onClose={() => {
+                setPendingTargetSelection(null);
+                setSelectionCardIds([]);
+              }}
+            />
+          ) : (
+            <Modal
+              title={`Choose for ${pendingTargetSelection.name}`}
+              wide={pendingTargetSelection.mode !== "opponent"}
+              onClose={() => {
+                setPendingTargetSelection(null);
+                setSelectionCardIds([]);
+              }}
+            >
+              <p className="modal-intro">{pendingTargetSelection.effect}</p>
+              {renderTargetSelectionContent()}
+            </Modal>
+          ))}
       </ModalPresence>
       <ModalPresence>
         {pendingPantheonActivation && (
           <Modal
             title={`Activate ${pendingPantheonActivation.name}'s Pantheon effect?`}
             onClose={() => setPendingPantheonActivation(null)}
+            wide
           >
             <p className="modal-intro">{pendingPantheonActivation.effect}</p>
-            <p className="warning-copy">Resolving this effect will turn the card face-down.</p>
+            <p className="warning-copy">Resolving this effect will turn the card face down.</p>
             <div className="modal-actions">
               <button
                 className="button button-secondary"
@@ -844,7 +833,7 @@ export function GameDialogs({
                     type: "resolve-pantheon",
                     cardInstanceId: pendingPantheonActivation.cardInstanceId,
                     targetPlayerId: selectedTarget || undefined,
-                    targetCardId: ["Temperance", "The Magician", "The World"].includes(sourceName)
+                    targetCardId: ["Temperance", "The World"].includes(sourceName)
                       ? (selectedOwnPantheon ?? undefined)
                       : selectedCard || undefined,
                     targetSuit: selectedSuit,

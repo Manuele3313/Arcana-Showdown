@@ -29,6 +29,7 @@ export interface PendingTargetSelection {
 
 export interface TargetResolution {
   cardInstanceId?: string;
+  commanderChoiceId?: string;
   targetPlayerId?: string;
   targetCardId?: string;
   targetColumn?: Suit;

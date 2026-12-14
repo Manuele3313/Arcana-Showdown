@@ -205,10 +205,18 @@ void test("failed Major Arcana resolution does not leave the player locked", () 
   engine.startMatch(playerId);
 
   const player = room.players.find((entry) => entry.id === playerId)!;
+  const opponent = room.players.find((entry) => entry.id === opponentId)!;
   const assassin = Object.values(engine.catalogue.templates).find(
     (entry) => entry.name === "The Assassin",
   )!;
+  const handTemplate = Object.values(engine.catalogue.templates).find(
+    (entry) => entry.cardType === "Major Arcana",
+  )!;
   player.commander = { instanceId: "failed-effect-assassin", templateId: assassin.id };
+  opponent.hand = [
+    { instanceId: "assassin-target-card-1", templateId: handTemplate.id },
+    { instanceId: "assassin-target-card-2", templateId: handTemplate.id },
+  ];
   room.phase = "BATTLE_PHASE";
   room.turnOrder = [playerId, opponentId];
   room.turnIndex = 0;
@@ -222,11 +230,16 @@ void test("failed Major Arcana resolution does not leave the player locked", () 
   assert.equal(player.commanderInstantResolved, false);
 
   engine.act(playerId, { type: "resolve-instant", targetPlayerId: opponentId });
+  assert.equal(opponent.hand.length, 0);
+  assert.deepEqual(
+    room.majorDiscard.map((card) => card.instanceId),
+    ["assassin-target-card-1", "assassin-target-card-2"],
+  );
   assert.equal(room.pendingMajorArcanaResolutions.size, 0);
   assert.equal(player.commanderInstantResolved, true);
 });
 
-void test("Wheel of Fortune waits for a suit choice before resolving its Instant", () => {
+void test("Wheel of Fortune resolves its Instant with the submitted suit", () => {
   const engine = new GameEngine();
   const playerId = engine.createSession("wheel-instant-session-token-01", "First");
   const opponentId = engine.createSession("wheel-instant-session-token-02", "Second");
@@ -251,18 +264,11 @@ void test("Wheel of Fortune waits for a suit choice before resolving its Instant
   room.turnIndex = 0;
   room.activePlayerId = playerId;
 
-  engine.act(playerId, { type: "resolve-instant" });
-
-  const prompt = room.prompts.get(playerId);
-  assert.equal(prompt?.data?.source, "wheel-of-fortune-instant");
-  assert.equal(player.commanderInstantResolved, false);
-  assert.deepEqual(room.minorDeck, [drawnCard]);
-
-  engine.act(playerId, {
-    type: "prompt-response",
-    promptId: prompt!.id,
-    value: "Pentacles",
-  });
+  assert.throws(
+    () => engine.act(playerId, { type: "resolve-instant" }),
+    /Choose one of the four suits/,
+  );
+  engine.act(playerId, { type: "resolve-instant", targetSuit: "Pentacles" });
 
   assert.equal(room.prompts.has(playerId), false);
   assert.equal(player.commanderInstantResolved, true);
@@ -378,6 +384,7 @@ void test("The Abyss stays pending until the target responds after reconnecting"
   assert.equal(player.pantheon[0]?.faceUp, false);
   assert.equal(opponent.commander, newCommanderCard);
   assert.equal(opponent.commanderFaceUp, true);
+  assert.ok(room.purgedPile.some((card) => card.instanceId === "abyss-old-commander"));
   assert.ok(room.log.some((entry) => entry.message.includes("resolved The Abyss")));
 });
 
@@ -636,4 +643,450 @@ void test("The Merchant destroys every Pentacle in all players' Fields", () => {
   assert.deepEqual(opponent.fieldColumns.Pentacles, []);
   assert.deepEqual(opponent.fieldColumns.Wands, [wand]);
   assert.equal(player.extraRoundPoints, 20);
+});
+
+void test("The Shield prevents minor destruction before removing any field cards", () => {
+  const engine = new GameEngine();
+  const playerId = engine.createSession("merchant-shield-session-0001", "First");
+  const opponentId = engine.createSession("merchant-shield-session-0002", "Second");
+  const room = engine.createRoom(playerId, 2, false);
+
+  engine.joinRoom(opponentId, room.code);
+  engine.setReady(opponentId, true);
+  engine.startMatch(playerId);
+
+  const player = room.players.find((entry) => entry.id === playerId)!;
+  const opponent = room.players.find((entry) => entry.id === opponentId)!;
+  const merchant = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The Merchant",
+  )!;
+  const shield = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The Shield",
+  )!;
+  const pentacleTemplate = Object.values(engine.catalogue.templates).find(
+    (template) => template.cardType === "Minor Arcana" && template.suit === "Pentacles",
+  )!;
+  const pentacle = { instanceId: "shielded-pentacle", templateId: pentacleTemplate.id };
+  player.commander = { instanceId: "merchant-shield-commander", templateId: merchant.id };
+  opponent.commander = { instanceId: "shield-commander", templateId: shield.id };
+  opponent.fieldColumns.Pentacles = [pentacle];
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [playerId, opponentId];
+  room.turnIndex = 0;
+  room.activePlayerId = playerId;
+
+  assert.throws(
+    () => engine.act(playerId, { type: "resolve-instant" }),
+    /The Shield prevents destroying or purging cards/,
+  );
+  assert.deepEqual(opponent.fieldColumns.Pentacles, [pentacle]);
+  assert.deepEqual(room.minorDiscard, []);
+  assert.equal(player.extraRoundPoints, 0);
+});
+
+void test("The Chariot moves opponents' field cards without discarding them", () => {
+  const engine = new GameEngine();
+  const playerId = engine.createSession("chariot-move-session-0001", "First");
+  const opponentId = engine.createSession("chariot-move-session-0002", "Second");
+  const room = engine.createRoom(playerId, 2, false);
+
+  engine.joinRoom(opponentId, room.code);
+  engine.setReady(opponentId, true);
+  engine.startMatch(playerId);
+
+  const player = room.players.find((entry) => entry.id === playerId)!;
+  const opponent = room.players.find((entry) => entry.id === opponentId)!;
+  const chariot = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The Chariot",
+  )!;
+  const pentacleTemplate = Object.values(engine.catalogue.templates).find(
+    (template) => template.cardType === "Minor Arcana" && template.suit === "Pentacles",
+  )!;
+  const pentacle = { instanceId: "chariot-moved-pentacle", templateId: pentacleTemplate.id };
+  player.commander = { instanceId: "chariot-commander", templateId: chariot.id };
+  opponent.fieldColumns.Pentacles = [pentacle];
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [playerId, opponentId];
+  room.turnIndex = 0;
+  room.activePlayerId = playerId;
+
+  engine.act(playerId, { type: "resolve-instant" });
+
+  assert.deepEqual(opponent.fieldColumns.Pentacles, []);
+  assert.deepEqual(player.fieldColumns.Pentacles, [pentacle]);
+  assert.deepEqual(room.minorDiscard, []);
+});
+
+void test("Mind resolves copied Time with the replacement Commander in the same action", () => {
+  const engine = new GameEngine();
+  const playerId = engine.createSession("mind-time-session-000001", "First");
+  const opponentId = engine.createSession("mind-time-session-000002", "Second");
+  const room = engine.createRoom(playerId, 2, false);
+
+  engine.joinRoom(opponentId, room.code);
+  engine.setReady(opponentId, true);
+  engine.startMatch(playerId);
+
+  const player = room.players.find((entry) => entry.id === playerId)!;
+  const mind = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "Mind",
+  )!;
+  const time = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "Time",
+  )!;
+  const replacementTemplate = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The Witch",
+  )!;
+  const timeCard = { instanceId: "mind-time-target", templateId: time.id };
+  const replacement = { instanceId: "mind-time-replacement", templateId: replacementTemplate.id };
+  const mindCommander = { instanceId: "mind-time-commander", templateId: mind.id };
+  player.commander = mindCommander;
+  player.hand = [replacement];
+  room.majorDiscard = [timeCard];
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [playerId, opponentId];
+  room.turnIndex = 0;
+  room.activePlayerId = playerId;
+
+  engine.act(playerId, {
+    type: "resolve-instant",
+    targetCardId: timeCard.instanceId,
+    choice: "instant",
+    commanderChoiceId: replacement.instanceId,
+  });
+
+  assert.equal(player.commander, replacement);
+  assert.deepEqual(player.hand, []);
+  assert.deepEqual(room.majorDiscard, [mindCommander]);
+  assert.deepEqual(room.purgedPile, [timeCard]);
+  assert.equal(room.prompts.has(playerId), false);
+});
+
+void test("Mind purges a Major Arcana from discard only when Shield allows it", () => {
+  const engine = new GameEngine();
+  const playerId = engine.createSession("mind-purge-session-0001", "First");
+  const opponentId = engine.createSession("mind-purge-session-0002", "Second");
+  const room = engine.createRoom(playerId, 2, false);
+
+  engine.joinRoom(opponentId, room.code);
+  engine.setReady(opponentId, true);
+  engine.startMatch(playerId);
+
+  const player = room.players.find((entry) => entry.id === playerId)!;
+  const opponent = room.players.find((entry) => entry.id === opponentId)!;
+  const mind = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "Mind",
+  )!;
+  const fool = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The Fool",
+  )!;
+  const shield = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The Shield",
+  )!;
+  const discardedCard = { instanceId: "mind-purge-target", templateId: fool.id };
+  player.commander = { instanceId: "mind-commander", templateId: mind.id };
+  opponent.commander = { instanceId: "mind-shield-commander", templateId: shield.id };
+  room.majorDiscard = [discardedCard];
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [playerId, opponentId];
+  room.turnIndex = 0;
+  room.activePlayerId = playerId;
+
+  assert.throws(
+    () => engine.act(playerId, { type: "resolve-instant", targetCardId: discardedCard.instanceId }),
+    /The Shield prevents purging Major Arcana/,
+  );
+  assert.deepEqual(room.majorDiscard, [discardedCard]);
+  assert.deepEqual(room.purgedPile, []);
+
+  opponent.commander = null;
+  engine.act(playerId, { type: "resolve-instant", targetCardId: discardedCard.instanceId });
+
+  assert.deepEqual(room.majorDiscard, []);
+  assert.deepEqual(room.purgedPile, [discardedCard]);
+});
+
+void test("Time resolves directly with the selected replacement Commander", () => {
+  const engine = new GameEngine();
+  const playerId = engine.createSession("time-replacement-session-0001", "First");
+  const opponentId = engine.createSession("time-replacement-session-0002", "Second");
+  const room = engine.createRoom(playerId, 2, false);
+
+  engine.joinRoom(opponentId, room.code);
+  engine.setReady(opponentId, true);
+  engine.startMatch(playerId);
+
+  const player = room.players.find((entry) => entry.id === playerId)!;
+  const time = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "Time",
+  )!;
+  const replacementTemplate = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The Witch",
+  )!;
+  const oldCommander = { instanceId: "time-commander", templateId: time.id };
+  const replacement = { instanceId: "time-replacement", templateId: replacementTemplate.id };
+  player.commander = oldCommander;
+  player.hand = [replacement];
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [playerId, opponentId];
+  room.turnIndex = 0;
+  room.activePlayerId = playerId;
+
+  assert.throws(() => engine.act(playerId, { type: "resolve-instant" }), /Choose a new Commander/);
+  engine.act(playerId, {
+    type: "resolve-instant",
+    commanderChoiceId: replacement.instanceId,
+  });
+
+  assert.equal(player.commander, replacement);
+  assert.deepEqual(player.hand, []);
+  assert.deepEqual(room.purgedPile, [oldCommander]);
+  assert.equal(room.prompts.has(playerId), false);
+});
+
+void test("The Wounded resolves directly with the selected replacement Commander", () => {
+  const engine = new GameEngine();
+  const playerId = engine.createSession("wounded-replacement-session-01", "First");
+  const opponentId = engine.createSession("wounded-replacement-session-02", "Second");
+  const room = engine.createRoom(playerId, 2, false);
+
+  engine.joinRoom(opponentId, room.code);
+  engine.setReady(opponentId, true);
+  engine.startMatch(playerId);
+
+  const player = room.players.find((entry) => entry.id === playerId)!;
+  const wounded = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The Wounded",
+  )!;
+  const replacementTemplate = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The Witch",
+  )!;
+  const oldCommander = { instanceId: "wounded-commander", templateId: wounded.id };
+  const replacement = { instanceId: "wounded-replacement", templateId: replacementTemplate.id };
+  player.commander = oldCommander;
+  player.hand = [replacement];
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [playerId, opponentId];
+  room.turnIndex = 0;
+  room.activePlayerId = playerId;
+
+  engine.act(playerId, {
+    type: "resolve-instant",
+    commanderChoiceId: replacement.instanceId,
+  });
+
+  assert.equal(player.commander, replacement);
+  assert.deepEqual(player.hand, []);
+  assert.deepEqual(room.purgedPile, [oldCommander]);
+  assert.equal(room.prompts.has(playerId), false);
+});
+
+void test("Hope prompts in its effect branch and destroys before summoning the selected Commander", () => {
+  const engine = new GameEngine();
+  const playerId = engine.createSession("hope-replacement-session-0001", "First");
+  const opponentId = engine.createSession("hope-replacement-session-0002", "Second");
+  const room = engine.createRoom(playerId, 2, false);
+
+  engine.joinRoom(opponentId, room.code);
+  engine.setReady(opponentId, true);
+  engine.startMatch(playerId);
+
+  const player = room.players.find((entry) => entry.id === playerId)!;
+  const hope = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "Hope",
+  )!;
+  const replacementTemplate = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The Witch",
+  )!;
+  const oldCommander = { instanceId: "hope-commander", templateId: hope.id };
+  const replacements = Array.from({ length: 4 }, (_, index) => ({
+    instanceId: `hope-replacement-${index}`,
+    templateId: replacementTemplate.id,
+  }));
+  player.commander = oldCommander;
+  player.hand = [];
+  room.majorDeck = replacements.slice();
+  room.minorDeck = [];
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [playerId, opponentId];
+  room.turnIndex = 0;
+  room.activePlayerId = playerId;
+
+  engine.act(playerId, { type: "resolve-instant" });
+
+  const prompt = room.prompts.get(playerId);
+  assert.equal(prompt?.data?.replacementAction, "destroy-commander-and-summon");
+  assert.equal(player.commander, oldCommander);
+  assert.equal(player.hand.length, 4);
+
+  engine.act(playerId, {
+    type: "prompt-response",
+    promptId: prompt!.id,
+    value: replacements[0]!.instanceId,
+  });
+
+  assert.equal(player.commander, replacements[0]);
+  assert.deepEqual(room.majorDiscard, [oldCommander]);
+  assert.equal(room.prompts.has(playerId), false);
+});
+
+void test("Betrayal destroys commanders into the Major discard pile", () => {
+  const engine = new GameEngine();
+  const playerId = engine.createSession("betrayal-destroy-session-0001", "First");
+  const opponentId = engine.createSession("betrayal-destroy-session-0002", "Second");
+  const room = engine.createRoom(playerId, 2, false);
+
+  engine.joinRoom(opponentId, room.code);
+  engine.setReady(opponentId, true);
+  engine.startMatch(playerId);
+
+  const player = room.players.find((entry) => entry.id === playerId)!;
+  const opponent = room.players.find((entry) => entry.id === opponentId)!;
+  const betrayal = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "Betrayal",
+  )!;
+  const otherCommander = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The Fool",
+  )!;
+  const playerCommander = { instanceId: "betrayal-commander", templateId: betrayal.id };
+  const opponentCommander = {
+    instanceId: "betrayal-opponent-commander",
+    templateId: otherCommander.id,
+  };
+  player.commander = playerCommander;
+  opponent.commander = opponentCommander;
+  player.commanderFaceUp = true;
+  opponent.commanderFaceUp = true;
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [playerId, opponentId];
+  room.turnIndex = 0;
+  room.activePlayerId = playerId;
+
+  engine.act(playerId, { type: "resolve-instant" });
+
+  assert.equal(player.commander, null);
+  assert.equal(opponent.commander, null);
+  assert.equal(player.commanderFaceUp, false);
+  assert.equal(opponent.commanderFaceUp, false);
+  assert.deepEqual(room.majorDiscard, [playerCommander, opponentCommander]);
+});
+
+void test("Betrayal commander choices stay hidden until every player responds", () => {
+  const engine = new GameEngine();
+  const playerId = engine.createSession("betrayal-prompts-session-0001", "First");
+  const opponentId = engine.createSession("betrayal-prompts-session-0002", "Second");
+  const room = engine.createRoom(playerId, 2, false);
+
+  engine.joinRoom(opponentId, room.code);
+  engine.setReady(opponentId, true);
+  engine.startMatch(playerId);
+
+  const player = room.players.find((entry) => entry.id === playerId)!;
+  const opponent = room.players.find((entry) => entry.id === opponentId)!;
+  const betrayal = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "Betrayal",
+  )!;
+  const replacementTemplate = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The Witch",
+  )!;
+  const playerReplacement = {
+    instanceId: "betrayal-prompt-player-card",
+    templateId: replacementTemplate.id,
+  };
+  const opponentReplacement = {
+    instanceId: "betrayal-prompt-opponent-card",
+    templateId: replacementTemplate.id,
+  };
+  player.commander = { instanceId: "betrayal-prompt-player-old", templateId: betrayal.id };
+  opponent.commander = {
+    instanceId: "betrayal-prompt-opponent-old",
+    templateId: replacementTemplate.id,
+  };
+  player.hand = [playerReplacement];
+  opponent.hand = [opponentReplacement];
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [playerId, opponentId];
+  room.turnIndex = 0;
+  room.activePlayerId = playerId;
+
+  engine.act(playerId, { type: "resolve-instant" });
+
+  const playerPrompt = room.prompts.get(playerId)!;
+  const opponentPrompt = room.prompts.get(opponentId)!;
+  engine.act(playerId, {
+    type: "prompt-response",
+    promptId: playerPrompt.id,
+    value: playerReplacement.instanceId,
+  });
+
+  assert.equal(player.commander, playerReplacement);
+  assert.equal(player.commanderFaceUp, false);
+  assert.ok(room.prompts.has(opponentId));
+
+  engine.act(opponentId, {
+    type: "prompt-response",
+    promptId: opponentPrompt.id,
+    value: opponentReplacement.instanceId,
+  });
+
+  assert.equal(opponent.commander, opponentReplacement);
+  assert.equal(player.commanderFaceUp, true);
+  assert.equal(opponent.commanderFaceUp, true);
+  assert.equal(room.prompts.size, 0);
+});
+
+void test("Envy commander prompt assigns the target's selected replacement", () => {
+  const engine = new GameEngine();
+  const playerId = engine.createSession("envy-prompts-session-0001", "First");
+  const opponentId = engine.createSession("envy-prompts-session-0002", "Second");
+  const room = engine.createRoom(playerId, 2, false);
+
+  engine.joinRoom(opponentId, room.code);
+  engine.setReady(opponentId, true);
+  engine.startMatch(playerId);
+
+  const player = room.players.find((entry) => entry.id === playerId)!;
+  const opponent = room.players.find((entry) => entry.id === opponentId)!;
+  const envy = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "Envy",
+  )!;
+  const oldCommanderTemplate = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The Fool",
+  )!;
+  const replacementTemplate = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The Witch",
+  )!;
+  const envyCard = { instanceId: "envy-prompt-card", templateId: envy.id };
+  const stolenCommander = {
+    instanceId: "envy-stolen-commander",
+    templateId: oldCommanderTemplate.id,
+  };
+  const replacement = { instanceId: "envy-prompt-replacement", templateId: replacementTemplate.id };
+  player.pantheon = [{ card: envyCard, faceUp: true }];
+  opponent.commander = stolenCommander;
+  opponent.hand = [replacement];
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [playerId, opponentId];
+  room.turnIndex = 0;
+  room.activePlayerId = playerId;
+
+  engine.act(playerId, {
+    type: "resolve-pantheon",
+    cardInstanceId: envyCard.instanceId,
+    targetPlayerId: opponentId,
+  });
+
+  const prompt = room.prompts.get(opponentId)!;
+  assert.equal(opponent.commander, null);
+  assert.ok(player.hand.some((card) => card.instanceId === stolenCommander.instanceId));
+
+  engine.act(opponentId, {
+    type: "prompt-response",
+    promptId: prompt.id,
+    value: replacement.instanceId,
+  });
+
+  assert.equal(opponent.commander, replacement);
+  assert.equal(opponent.commanderFaceUp, true);
+  assert.deepEqual(opponent.hand, []);
 });

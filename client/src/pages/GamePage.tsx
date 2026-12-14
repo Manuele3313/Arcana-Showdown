@@ -33,54 +33,54 @@ import type {
   TargetResolution,
 } from "../types/effects";
 
-function effectTargetMode(name: string, effect: "instant" | "pantheon"): EffectTargetMode | null {
-  const key = name.toLowerCase().replace(/[^a-z]/g, "");
+function effectTargetMode(
+  cardName: string,
+  effect: "instant" | "pantheon",
+): EffectTargetMode | null {
   if (effect === "instant") {
-    if (key === "hope") {
+    if (cardName === "Wheel of Fortune") {
+      return "suit";
+    }
+    //TODO: Add Hope?
+    if (cardName === "Time" || cardName === "The Wounded") {
       return "hand";
     }
-    if (key === "thehierophant") {
+    if (cardName === "The Hierophant") {
       return "columns";
     }
-    if (key === "thelovers") {
+    if (cardName === "The Lovers") {
+      //TODO: Change this to pantheon
       return "lovers";
     }
-    if (["theassassin", "thehighpriestess", "darkness"].includes(key)) {
+    if (["The Assassin", "The High Priestess", "Darkness", "The Hermit"].includes(cardName)) {
       return "opponent";
     }
-    if (key === "justice") {
-      return "justice";
-    }
-    if (key === "theempress") {
+    if (cardName === "The Empress") {
       return "hand-multi";
     }
-    if (key === "thehangedman") {
+    if (cardName === "The Hanged Man") {
+      //TODO: Change this
       return "field";
     }
-    if (key === "mind" || key === "temperance") {
+    if (cardName === "Mind" || cardName === "Temperance") {
       return "discard";
     }
   } else {
-    if (key === "theworld") {
+    if (cardName === "The World") {
+      //TODO: Change this to pantheon
       return "world";
     }
-    if (key === "theabyss" || key === "envy") {
+    if (cardName === "The Abyss" || cardName === "Envy") {
       return "opponent";
     }
-    if (key === "themagician") {
-      return "hand";
-    }
-    if (key === "temperance") {
+    if (cardName === "Temperance") {
       return "pantheon-pair";
     }
-    if (key === "judgement") {
+    if (cardName === "Judgement") {
       return "discard";
     }
-    if (key === "wheeloffortune") {
+    if (cardName === "Wheel of Fortune") {
       return "suit";
-    }
-    if (key === "thedevil") {
-      return "own-field-multi";
     }
   }
   return null;
@@ -116,7 +116,6 @@ export function GamePage({
   const { code } = useParams();
   const navigate = useNavigate();
   const [selectedCommander, setSelectedCommander] = useState<string | null>(null);
-  const [selectedReplacement, setSelectedReplacement] = useState<string | null>(null);
   const [selectedTarget, setSelectedTarget] = useState("");
   const [selectedCard, setSelectedCard] = useState("");
   const [selectedOwnPantheon, setSelectedOwnPantheon] = useState<string | null>(null);
@@ -143,7 +142,6 @@ export function GamePage({
   const active = state?.activePlayerId === playerId;
   useEffect(() => {
     setSelectedCommander(null);
-    setSelectedReplacement(null);
     setSelectedTarget("");
     setSelectedCard("");
     setSelectedOwnPantheon(null);
@@ -262,6 +260,7 @@ export function GamePage({
       targetColumn: target.targetColumn,
       targetSuit: target.targetSuit,
       choice: target.choice,
+      commanderChoiceId: target.commanderChoiceId,
       selectedCardIds: target.selectedCardIds,
     };
     if (selection.source === "instant") {
@@ -315,7 +314,6 @@ export function GamePage({
       targetColumn: selectedColumn,
       choice: selectedEffectChoice,
       cardInstanceId: selectedCommander ?? undefined,
-      replacementCardInstanceId: selectedReplacement ?? undefined,
       selectedCardIds: selectedIds,
     });
   };
@@ -403,7 +401,7 @@ export function GamePage({
     (!!local?.commander &&
       !!templates[local.commander.templateId]?.instantEffect &&
       !local.commanderInstantResolved) ||
-    !!local?.playedMinor.some(
+    !!local?.playedMinorArcana.some(
       (entry) => !entry.effectResolved && !!templates[entry.card.templateId]?.passiveEffect,
     );
   const obeliskBlocksPassives =
@@ -502,7 +500,7 @@ export function GamePage({
         suit: "",
       },
       commander,
-      playedMinorArcana: player.playedMinor.map((entry) => {
+      playedMinorArcana: player.playedMinorArcana.map((entry) => {
         const card = toBoardCard(entry.card);
         if (!entry.effectResolved && templates[entry.card.templateId]?.passiveEffect) {
           unresolvedMinorEffectIds.add(card.id);

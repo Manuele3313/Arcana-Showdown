@@ -111,8 +111,9 @@ export function GameControls({
                       : selectedCommander === card.instanceId
                   }
                   onClick={() => {
-                    if (fatePrompt || replacementPrompt) setPromptChoices([card.instanceId]);
-                    else {
+                    if (fatePrompt || replacementPrompt) {
+                      setPromptChoices([card.instanceId]);
+                    } else {
                       setSelectedCommander(card.instanceId);
                       toggleSelected(card.instanceId);
                     }
@@ -125,9 +126,11 @@ export function GameControls({
         <div className="player-control-actions">
           {canAct && (
             <div className="effect-resolution-actions" aria-label="Available card effects">
-              {local?.playedMinor.map((entry) => {
+              {local?.playedMinorArcana.map((entry) => {
                 const cardTemplate = template(entry.card);
-                if (!cardTemplate?.passiveEffect || entry.effectResolved) return null;
+                if (!cardTemplate?.passiveEffect || entry.effectResolved) {
+                  return null;
+                }
                 const mode =
                   cardTemplate.rank === "Knight"
                     ? "opponents-field-multi"
@@ -203,11 +206,12 @@ export function GameControls({
                   className="button button-primary"
                   disabled={!promptChoices[0]}
                   onClick={() => {
-                    if (promptChoices[0])
+                    if (promptChoices[0]) {
                       emit({
                         type: "resolve-fate",
                         cardInstanceId: promptChoices[0],
                       });
+                    }
                     setFateSelectionOpen(false);
                     setPromptChoices([]);
                   }}
@@ -228,7 +232,9 @@ export function GameControls({
                   className="button button-primary"
                   disabled={!promptChoices[0]}
                   onClick={() => {
-                    if (promptChoices[0]) submitPrompt(promptChoices[0]);
+                    if (promptChoices[0]) {
+                      submitPrompt(promptChoices[0]);
+                    }
                     setPromptChoices([]);
                   }}
                 >
@@ -296,11 +302,12 @@ export function GameControls({
                     className="button button-primary"
                     disabled={!selectedCommander}
                     onClick={() => {
-                      if (selectedCommander)
+                      if (selectedCommander) {
                         emit({
                           type: "choose-commander",
                           cardInstanceId: selectedCommander,
                         });
+                      }
                       setSelectedCommander(null);
                     }}
                   >

@@ -271,6 +271,45 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.mind-effect-card {
+  flex-basis: 155px;
+}
+.mind-effect-actions {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  gap: 5px;
+}
+.mind-effect-button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 5px 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mind-effect-button-instant {
+  border-color: #d4af3780;
+  background: #d4af3733;
+  color: #f3df93;
+}
+.mind-effect-button-instant:hover {
+  background: #d4af3766;
+}
+.mind-effect-button-pantheon {
+  border-color: #a879d880;
+  background: #8052a833;
+  color: #d9b8ff;
+}
+.mind-effect-button-pantheon:hover {
+  background: #8052a866;
+}
+.mind-effect-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 .effect-target-opponents {
   display: flex;
   flex-direction: column;
@@ -376,6 +415,9 @@
   }
   .effect-target-card .card-sprite {
     width: 76px;
+  }
+  .mind-effect-actions {
+    flex-direction: column;
   }
 }
 

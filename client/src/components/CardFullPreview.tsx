@@ -7,8 +7,8 @@ interface CardFullPreviewProps {
   anchorRect: DOMRect | null;
 }
 
-const PREVIEW_WIDTH = 600;
-const PREVIEW_HEIGHT = 932;
+const PREVIEW_WIDTH = 450;
+const PREVIEW_HEIGHT = 700;
 const GAP = 14;
 
 export function CardFullPreview({ sprite, anchorRect }: CardFullPreviewProps) {

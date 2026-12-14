@@ -5,7 +5,7 @@ import { createDecks, loadCardsfromCSV } from "./cards.js";
 void test("CSV loader parses canonical Major, Minor, and Destiny templates", () => {
   const catalogue = loadCardsfromCSV();
   assert.equal(catalogue.majorTemplates.length, 44);
-  assert.equal(catalogue.minorTemplates.length, 16);
+  assert.equal(catalogue.minorTemplates.length, 20);
   assert.equal(catalogue.destinyTemplates.length, 2);
   assert.equal(catalogue.majorTemplates[0]?.isClassic, false);
   assert.equal(catalogue.majorTemplates[1]?.isClassic, true);
@@ -20,12 +20,12 @@ void test("CSV loader parses canonical Major, Minor, and Destiny templates", () 
   );
 });
 
-void test("deck construction expands the 16 Minor templates into 52 unique instances", () => {
+void test("deck construction expands the 16 Minor templates into 56 unique instances", () => {
   const { major, minor } = createDecks(loadCardsfromCSV());
   assert.equal(major.length, 44);
-  assert.equal(minor.length, 52);
+  assert.equal(minor.length, 56);
   assert.equal(new Set(major.map((card) => card.instanceId)).size, 44);
-  assert.equal(new Set(minor.map((card) => card.instanceId)).size, 52);
+  assert.equal(new Set(minor.map((card) => card.instanceId)).size, 56);
   for (const suit of ["Pentacles", "Cups", "Swords", "Wands"]) {
     assert.equal(
       minor.filter((card) => card.templateId === `minor-${suit.toLowerCase()}-sigil`).length,

@@ -35,7 +35,7 @@ export interface PantheonCard {
   faceUp: boolean;
 }
 
-export interface PlayedMinor {
+export interface playedMinorArcana {
   card: CardInstance;
   effectResolved: boolean;
 }
@@ -52,7 +52,7 @@ export interface PlayerState {
   destinySide: DestinySide;
   pantheon: PantheonCard[];
   fieldColumns: Record<Suit, CardInstance[]>;
-  playedMinor: PlayedMinor[];
+  playedMinorArcana: playedMinorArcana[];
   resolvedKingsCount: number;
   extraRoundPoints: number;
   columnsPlayed: Suit[];
@@ -184,7 +184,7 @@ export type GameAction =
       targetColumn?: Suit;
       choice?: string;
       cardInstanceId?: string;
-      replacementCardInstanceId?: string;
+      commanderChoiceId?: string;
       turnOrder?: string[];
       selectedCardIds?: string[];
     }

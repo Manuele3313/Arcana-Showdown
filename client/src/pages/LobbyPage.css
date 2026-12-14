@@ -589,7 +589,7 @@
   opacity: 0;
 }
 .modal {
-  width: 90vw;
+  width: 40vw;
   max-height: min(84vh, 900px);
   overflow: hidden;
   display: flex;
@@ -606,6 +606,9 @@
     opacity 0.18s ease-out,
     translate 0.18s ease-out,
     scale 0.18s ease-out;
+}
+.modal-wide {
+  width: 90vw;
 }
 @starting-style {
   .modal {

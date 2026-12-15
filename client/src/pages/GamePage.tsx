@@ -38,12 +38,15 @@ function effectTargetMode(
   effect: "instant" | "pantheon",
 ): EffectTargetMode | null {
   if (effect === "instant") {
-    if (cardName === "Wheel of Fortune") {
+    if (cardName === "Wheel Of Fortune") {
       return "suit";
     }
     //TODO: Add Hope?
-    if (cardName === "Time" || cardName === "The Wounded") {
+    if (cardName === "Time") {
       return "hand";
+    }
+    if (cardName === "The Wounded") {
+      return "wounded";
     }
     if (cardName === "The Hierophant") {
       return "columns";
@@ -52,15 +55,17 @@ function effectTargetMode(
       //TODO: Change this to pantheon
       return "lovers";
     }
-    if (["The Assassin", "The High Priestess", "Darkness", "The Hermit"].includes(cardName)) {
+    if (["The Assassin", "The High Priestess", "The Hermit"].includes(cardName)) {
       return "opponent";
+    }
+    if (cardName === "Envy") {
+      return "own-pantheon";
     }
     if (cardName === "The Empress") {
       return "hand-multi";
     }
     if (cardName === "The Hanged Man") {
-      //TODO: Change this
-      return "field";
+      return "own-field-multi";
     }
     if (cardName === "Mind" || cardName === "Temperance") {
       return "discard";
@@ -79,7 +84,7 @@ function effectTargetMode(
     if (cardName === "Judgement") {
       return "discard";
     }
-    if (cardName === "Wheel of Fortune") {
+    if (cardName === "Wheel Of Fortune") {
       return "suit";
     }
   }
@@ -407,15 +412,24 @@ export function GamePage({
   const obeliskBlocksPassives =
     state?.distortingEffects.some((effect) => effect.includes("Passive and Pantheon effects")) ??
     false;
+  const playerHasCardPassive = (cardName: string): boolean => {
+    const pantheonCard = local?.pantheon.find(
+      (pantheonCard) => templates[pantheonCard.card.templateId]?.name === cardName,
+    );
+    if (!pantheonCard) {
+      return false;
+    }
+    return pantheonCard && pantheonCard.faceUp === true && !obeliskBlocksPassives;
+  };
   const temporaryTwoColumns =
     local?.passiveUntilRoundEnd.some((effect) =>
       /two Minor Arcana columns|play 2 Minor Arcana columns/i.test(effect),
     ) ?? false;
-  const hierarchyAllowsTwoColumns =
+  const theHierophantAllowsTwoColumns =
     !!local?.pantheon.some(
       (entry) => entry.faceUp && templates[entry.card.templateId]?.name === "The Hierophant",
     ) && !obeliskBlocksPassives;
-  const maxColumns = temporaryTwoColumns || hierarchyAllowsTwoColumns ? 2 : 1;
+  const maxColumns = temporaryTwoColumns || theHierophantAllowsTwoColumns ? 2 : 1;
   const playerCount = Math.min(4, Math.max(2, state.players.length));
   const opponentGridAreas =
     playerCount === 4
@@ -562,41 +576,61 @@ export function GamePage({
       );
     }
     if (zone === "pantheon") {
-      const pantheonEntry = isLocal ? local?.pantheon[_index] : undefined;
-      const hasReadyEffect = !faceDown && !!cardTemplate?.pantheonEffect;
-      const onClick = faceDown
-        ? undefined
-        : () => {
-            if (isLocal && instance) {
-              setSelectedCard(instance.instanceId);
-              setSelectedOwnPantheon(instance.instanceId);
-              if (
-                pantheonEntry?.faceUp &&
-                cardTemplate?.pantheonEffect &&
-                canAct &&
-                !obeliskBlocksPassives
-              ) {
-                beginPantheonResolution(
-                  instance.instanceId,
-                  cardTemplate.name,
-                  cardTemplate.pantheonEffect,
-                );
+      const pantheonCard = isLocal ? local?.pantheon[_index] : undefined;
+      const hasReadyPantheonEffect = !faceDown && !!cardTemplate?.pantheonEffect;
+      const hasReadyPassiveEffect = !faceDown && !!cardTemplate?.passiveEffect;
+      // If it's face down, no effects can be ready
+      if (pantheonCard?.faceUp === false) {
+        return <CardSprite faceDown />;
+      }
+      if (hasReadyPantheonEffect) {
+        const onClick = faceDown
+          ? undefined
+          : () => {
+              if (isLocal && instance) {
+                setSelectedCard(instance.instanceId);
+                setSelectedOwnPantheon(instance.instanceId);
+                if (
+                  pantheonCard?.faceUp &&
+                  cardTemplate?.pantheonEffect &&
+                  canAct &&
+                  !obeliskBlocksPassives
+                ) {
+                  beginPantheonResolution(
+                    instance.instanceId,
+                    cardTemplate.name,
+                    cardTemplate.pantheonEffect,
+                  );
+                }
+              } else if (instance) {
+                setSelectedCard(instance.instanceId);
+                setSelectedOpponentPantheon(instance.instanceId);
+                toggleSelected(instance.instanceId);
               }
-            } else if (instance) {
-              setSelectedCard(instance.instanceId);
-              setSelectedOpponentPantheon(instance.instanceId);
-              toggleSelected(instance.instanceId);
+            };
+        return (
+          <CardSprite
+            template={cardTemplate}
+            faceDown={faceDown}
+            compact
+            onClick={onClick}
+            className={
+              hasReadyPantheonEffect && !obeliskBlocksPassives ? "pantheon-effect-ready" : ""
             }
-          };
-      return (
-        <CardSprite
-          template={cardTemplate}
-          faceDown={faceDown}
-          compact
-          onClick={onClick}
-          className={hasReadyEffect && !obeliskBlocksPassives ? "pantheon-effect-ready" : ""}
-        />
-      );
+          />
+        );
+      } else if (hasReadyPassiveEffect) {
+        return (
+          <CardSprite
+            template={cardTemplate}
+            faceDown={faceDown}
+            compact
+            className={
+              hasReadyPassiveEffect && !obeliskBlocksPassives ? "passive-effect-ready" : ""
+            }
+          />
+        );
+      }
     }
     if (!instance) {
       return <CardSprite faceDown />;
@@ -648,7 +682,9 @@ export function GamePage({
           } else {
             setSelectedTarget(boardPlayerId);
           }
-          setSelectedSuit(suitByZone[zone]);
+          if (zone in suitByZone) {
+            setSelectedSuit(suitByZone[zone as keyof typeof suitByZone]);
+          }
         }}
       />
     );
@@ -714,10 +750,17 @@ export function GamePage({
         </button>
       );
     }
+    // The Emperor prevents the Wands Column from being played
+    // The Wounded prevents the Swords and Pentacles Column from being played
+    const blocked =
+      (playerHasCardPassive("The Emperor") && suit === "Wands") ||
+      (playerHasCardPassive("The Wounded") && (suit === "Swords" || suit === "Pentacles"));
+
     const cards = local?.fieldColumns[suit] ?? [];
+
     return canAct && cards.length > 0 ? (
       <button
-        className="play-column-button"
+        className={`play-column-button ${blocked ? "blocked" : ""}`}
         disabled={(local?.columnsPlayed.length ?? 0) >= maxColumns}
         onClick={() => emit({ type: "play-column", suit })}
       >

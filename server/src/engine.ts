@@ -1387,11 +1387,18 @@ export class GameEngine {
     if (player.columnsPlayed.length >= this.maxColumns(room, player)) {
       throw new Error("You cannot play any more Columns.");
     }
+
     if (
-      room.players.some((p) => p.commander && this.cardHasName(p.commander, "The Devil")) &&
-      this.hasPlayedColumn(room) &&
-      !this.devilColumnAllows(room, suit, player)
+      this.hasPantheonPassive(room, player, "The Wounded") &&
+      (suit === "Swords" || suit === "Pentacles")
     ) {
+      throw new Error("The Wounded prevents you from playing this Column.");
+    }
+    if (this.hasPantheonPassive(room, player, "The Emperor") && suit === "Wands") {
+      throw new Error("The Emperor prevents you from playing this Column.");
+    }
+
+    if (!this.devilColumnAllows(room, suit, player)) {
       throw new Error("The Devil's distortion does not allow you to play this Column.");
     }
     const cards = player.fieldColumns[suit];
@@ -1597,6 +1604,19 @@ export class GameEngine {
         return;
       }
       case "Mind": {
+        const selectedCard = room.majorDiscard.find(
+          (entry) => entry.instanceId === action.targetCardId,
+        );
+        if (!selectedCard || (action.choice !== "pantheon" && action.choice !== "instant")) {
+          throw new Error(
+            "Choose a Pantheon or Instant effect of a Major Arcana in the Discard Pile.",
+          );
+        }
+        const chosen = this.catalogue.templateFor(selectedCard);
+        const chosenEffect = action.choice;
+        if (chosenEffect === "pantheon" && chosen.pantheonEffect && this.obeliskDistortion(room)) {
+          throw new Error("The Obelisk blocks Pantheon effects.");
+        }
         const card = this.purgeMajorArcanaFromDiscard(room, action.targetCardId ?? "");
         this.writeInActionLog(
           room,
@@ -1604,12 +1624,7 @@ export class GameEngine {
           "effect",
           player.id,
         );
-        const chosen = this.catalogue.templateFor(card);
-        const chosenEffect = action.choice === "pantheon" ? "pantheon" : "instant";
         if (chosenEffect === "pantheon" && chosen.pantheonEffect) {
-          if (this.obeliskDistortion(room)) {
-            throw new Error("The Obelisk blocks Pantheon effects.");
-          }
           resolution.completionCardName = chosen.name;
           resolution.completionEffect = "pantheon";
           resolution.copiedFromMind = true;
@@ -1762,8 +1777,8 @@ export class GameEngine {
           (item) =>
             item.card.instanceId === action.targetCardId &&
             item.faceUp &&
-            // TODO: This checks for The Fool. Change the check.
-            action.targetCardId !== "major-1",
+            this.catalogue.templateFor(item.card).cardType === "Major Arcana" &&
+            this.catalogue.templateFor(item.card).name !== "The Fool",
         );
         if (!chosenCard) {
           throw new Error("Choose a face up Major Arcana in an opponent's Pantheon.");
@@ -1801,15 +1816,25 @@ export class GameEngine {
         return;
       }
       case "The Wounded": {
-        if (!player.commander) {
+        if (!player.commander || !this.cardHasName(player.commander, template.name)) {
           throw new Error("The Wounded is no longer your Commander.");
         }
         const target = findTargetPlayer();
+        const replacement = action.commanderChoiceId
+          ? player.hand.find(
+              (card) =>
+                card.instanceId === action.commanderChoiceId &&
+                this.catalogue.templateFor(card).cardType === "Major Arcana",
+            )
+          : undefined;
+        if (!replacement) {
+          throw new Error("Choose a new Commander from your hand.");
+        }
         target.pantheon.push({ card: player.commander, faceUp: true });
-        player.commander = action.targetCardId
-          ? this.removeFrom(player.hand, action.targetCardId)
-          : null;
+        player.commander = this.removeFrom(player.hand, replacement.instanceId);
+        player.commanderFaceUp = true;
         player.commanderInstantResolved = false;
+        this.checkForWin(room, target);
         return;
       }
       case "Catalyst": {
@@ -1843,20 +1868,35 @@ export class GameEngine {
       }
       case "Envy": {
         const chosenCard = player.pantheon.find(
-          (item) => item.card.instanceId === action.targetCardId && item.faceUp,
+          (item) =>
+            item.card.instanceId === action.targetCardId &&
+            item.faceUp &&
+            this.catalogue.templateFor(item.card).name !== "The Fool",
         );
         if (!chosenCard) {
-          throw new Error("Choose a face up Major Arcana in your Pantheon.");
-        }
-        if (this.catalogue.templateFor(chosenCard.card).cardType !== "Major Arcana") {
-          throw new Error("Choose a face up Major Arcana in your Pantheon.");
+          throw new Error("Choose a face up card other than The Fool in your Pantheon.");
         }
         chosenCard.faceUp = false;
         this.deployMinorArcanaFromDeck(room, player, 4);
         return;
       }
       case "The Hanged Man": {
-        // TODO: HANGED MAN effect
+        const selectedCardIds = action.selectedCardIds ?? [];
+        const selectedIds = new Set(selectedCardIds);
+        const fieldCards = Object.values(player.fieldColumns).flat();
+        if (
+          selectedIds.size !== selectedCardIds.length ||
+          selectedCardIds.some((cardId) => !fieldCards.some((card) => card.instanceId === cardId))
+        ) {
+          throw new Error("Choose cards from your Field.");
+        }
+        if (selectedCardIds.length && this.shieldDistortion(room)) {
+          throw new Error("The Shield prevents destroying or purging cards.");
+        }
+        const destroyed = this.destroyMinorArcanaMatching(room, player, [player], (card) =>
+          selectedIds.has(card.instanceId),
+        );
+        this.deployMinorArcanaFromDeck(room, player, destroyed.length);
         return;
       }
       case "Conquest": {
@@ -1873,12 +1913,13 @@ export class GameEngine {
         if (player.playedThisRound) {
           throw new Error("You have already played Minor Arcana this round.");
         }
-        for (const player of room.players) {
-          for (const cards of Object.values(player.fieldColumns)) {
-            for (const card of cards.splice(0)) {
-              player.playedMinorArcana.push({ card, effectResolved: true });
-            }
-          }
+        const allMinorArcanaFromFields: RemovedMinorArcana[] = this.removeMinorArcanaFromFields(
+          room.players,
+          () => true,
+          Infinity,
+        );
+        for (const removedMinorArcana of allMinorArcanaFromFields) {
+          player.playedMinorArcana.push({ card: removedMinorArcana.card, effectResolved: true });
         }
         player.playedThisRound = true;
         return;
@@ -1911,7 +1952,8 @@ export class GameEngine {
         return;
       }
       case "Darkness": {
-        const allWands = this.removeMinorArcanaFromFieldsBySuit(room.players, "Wands");
+        const opponents = room.players.filter((owner) => owner.id !== player.id);
+        const allWands = this.removeMinorArcanaFromFieldsBySuit(opponents, "Wands");
         for (const card of allWands) {
           this.deployMinorArcana(room, player, card);
         }
@@ -1925,7 +1967,7 @@ export class GameEngine {
       case "The Sun": {
         this.drawMajorArcana(room, player, 1);
         if (player.hand.length) {
-          this.promptHandMajorDiscard(
+          this.promptDestroyMajorArcanaInHand(
             room,
             player,
             name,
@@ -2024,10 +2066,18 @@ export class GameEngine {
             "Choose a face up Major Arcana in your Pantheon and an opponent's Pantheon card.",
           );
         }
-        if (this.catalogue.templateFor(opposing.card).cardType !== "Major Arcana") {
+        if (
+          this.catalogue.templateFor(own.card).cardType !== "Major Arcana" ||
+          this.catalogue.templateFor(own.card).name === "The Fool"
+        ) {
+          throw new Error("Choose a face up Major Arcana in your Pantheon.");
+        }
+        if (
+          this.catalogue.templateFor(opposing.card).cardType !== "Major Arcana" ||
+          this.catalogue.templateFor(opposing.card).name === "The Fool"
+        ) {
           throw new Error("Choose a Major Arcana in the opponent's Pantheon.");
         }
-        //TODO: add Fool Check
         [own.card, opposing.card] = [opposing.card, own.card];
         return;
       }
@@ -2083,7 +2133,7 @@ export class GameEngine {
         if (!player.hand.length) {
           throw new Error("No Major Arcana is available to discard.");
         }
-        this.promptHandMajorDiscard(
+        this.promptDestroyMajorArcanaInHand(
           room,
           player,
           name,
@@ -2134,7 +2184,10 @@ export class GameEngine {
         if (this.catalogue.templateFor(chosenCard.card).cardType !== "Major Arcana") {
           throw new Error("Choose another Major Arcana in your Pantheon.");
         }
-        // Flip the Major Arcana
+        if (this.cardHasName(chosenCard.card, "The Fool")) {
+          throw new Error("The Fool cannot be flipped.");
+        }
+        // Flip the chosen Major Arcana
         chosenCard.faceUp = !chosenCard.faceUp;
         return;
       }
@@ -2420,7 +2473,7 @@ export class GameEngine {
     }
   }
 
-  private promptHandMajorDiscard(
+  private promptDestroyMajorArcanaInHand(
     room: InternalRoom,
     player: InternalPlayer,
     cardName: string,
@@ -2431,7 +2484,7 @@ export class GameEngine {
       id: makeId(),
       playerId: player.id,
       type: "choice",
-      title: `${cardName}: choose a Major Arcana to destroy`,
+      title: `${cardName}: choose a Major Arcana in your hand to destroy`,
       options: player.hand.map((card) => ({
         id: card.instanceId,
         label: this.display(room, card),
@@ -2541,13 +2594,13 @@ export class GameEngine {
   }
 
   private devilColumnAllows(room: InternalRoom, suit: Suit, player: InternalPlayer): boolean {
-    const devil = room.players.find(
-      (other) => other.commander && this.cardHasName(other.commander, "The Devil"),
+    const devilPlayer = room.players.find(
+      (player) => player.commander && this.cardHasName(player.commander, "The Devil"),
     );
-    if (!devil || devil.id === player.id) {
+    if (!devilPlayer || devilPlayer.id === player.id) {
       return true;
     }
-    const firstColumn = devil.columnsPlayed[0];
+    const firstColumn = devilPlayer.columnsPlayed[0];
     return !firstColumn || firstColumn === suit;
   }
 
@@ -2847,7 +2900,6 @@ export class GameEngine {
     owners: InternalPlayer[],
     matches: (card: CardInstance, owner: InternalPlayer) => boolean,
     limit = Infinity,
-    beforeFirstRemoval: () => void = () => {},
   ): RemovedMinorArcana[] {
     const removed: RemovedMinorArcana[] = [];
     for (const owner of owners) {
@@ -2858,9 +2910,6 @@ export class GameEngine {
           if (!matches(card, owner)) {
             index += 1;
             continue;
-          }
-          if (!removed.length) {
-            beforeFirstRemoval();
           }
           removed.push({ owner, card: column.splice(index, 1)[0]! });
         }
@@ -2899,7 +2948,7 @@ export class GameEngine {
         (resolution) => resolution.sourcePlayerId === player.id,
       )
     ) {
-      throw new Error("Finish resolving your Major Arcana effect before taking another action.");
+      throw new Error(`An effect you activated is still being resolved.`);
     }
     if (room.prompts.has(player.id)) {
       throw new Error("Answer your pending card prompt before taking another action.");
@@ -2920,7 +2969,7 @@ export class GameEngine {
     step: InternalPlayer["prepStep"],
   ): void {
     if (player.prepStep !== step) {
-      throw new Error(`Your current Preparation step is ${player.prepStep}.`);
+      throw new Error(`You cannot perform this action right now.`);
     }
   }
 

@@ -22,6 +22,10 @@
   --player-red-darker: #4a1f25;
   --player-green-darker: #1b4c27;
   --player-purple-darker: #311b49;
+  --suit-sword: #215e9f;
+  --suit-pentacles: #c39b24;
+  --suit-wands: #895b0d;
+  --suit-cups: #176938;
 }
 
 * {

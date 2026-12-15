@@ -264,14 +264,13 @@
   box-shadow: 0px 0px 3px 3px rgb(255, 215, 0);
 }
 .player-board-zone-commander.commander-distortion-active .card-sprite {
-  box-shadow:
-    rgba(255, 255, 255, 0.16) 0px 2px 5px,
-    rgba(255, 255, 255, 0.8) 0px 0px 2px 4px;
+  box-shadow: rgba(255, 255, 255, 0.8) 0px 0px 2px 4px;
 }
 .player-board-zone-pantheon .card-sprite.pantheon-effect-ready {
-  box-shadow:
-    rgba(225, 0, 255, 0.16) 0px 2px 5px,
-    rgba(144, 0, 255, 0.8) 0px 0px 2px 4px;
+  box-shadow: rgba(144, 0, 255, 0.8) 0px 0px 2px 4px;
+}
+.player-board-zone-pantheon .card-sprite.passive-effect-ready {
+  box-shadow: rgba(117, 142, 232, 0.8) 0px 0px 3px 3px;
 }
 .player-board-zone-commander.commander-distortion-active > .single-card-slot {
   position: relative;
@@ -495,6 +494,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   background-color: var(--obsidian);
+}
+.play-column-button.blocked {
+  border: 1px solid #e27e7e73;
+  background: #381b29f2;
+  color: #ffd2d2;
 }
 .player-board .opponent-board-zone-title {
   cursor: default;

@@ -11,9 +11,8 @@
   justify-content: space-between;
   align-items: center;
   color: #a7b0c3;
-  font-size: 11px;
+  font-size: 13px;
   padding: 6px 4px;
-  border-bottom: 1px solid rgba(212, 175, 55, 0.15);
 }
 .discard-pile-count {
   background: rgba(212, 175, 55, 0.15);
@@ -32,50 +31,33 @@
   padding: 12px 4px 6px;
   max-height: 58vh;
 }
-.pile-card-cell {
+.pile-viewer:has(> .pile-card-cell-major) {
+  gap: 35px;
+}
+.pile-card-cell-major,
+.pile-card-cell-minor {
   display: flex;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.16s ease;
 }
-.pile-card-cell:hover {
+.pile-card-cell-major:hover,
+.pile-card-cell-minor:hover {
   background: rgba(212, 175, 55, 0.12);
   border-color: rgba(212, 175, 55, 0.4);
   transform: translateY(-2px);
 }
-.pile-card-cell.selected-pile-card {
-  border-color: var(--gold);
-  background: rgba(212, 175, 55, 0.2);
-  box-shadow: 0 0 12px rgba(212, 175, 55, 0.35);
+.pile-card-cell-major.card-sprite {
+  width: 150px;
 }
-.pile-card-cell.card-sprite {
+.pile-card-cell-minor.card-sprite {
   width: 120px;
-}
-.pile-card-title {
-  color: #efe8cf;
-  font:
-    600 10px Cinzel,
-    serif;
-  text-align: center;
-  white-space: nowrap;
-  max-width: 90px;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .empty-pile-glyph {
   font-size: 32px;
   color: #64552b;
   display: block;
   margin-bottom: 4px;
-}
-.discard-selected-label {
-  color: #f3e5ab;
-  font-size: 11px;
-  margin-right: auto;
-  align-self: center;
-}
-.discard-selected-label b {
-  color: var(--gold);
 }
 
 /* Full-size card preview popover */
@@ -325,34 +307,89 @@
   align-items: center;
   gap: 3px;
   padding: 4px 10px;
-  border: 4px solid var(--opponent-accent);
-  border-inline-start-width: 3px;
+  border: 1px solid var(--opponent-accent);
   border-radius: 8px;
   background: #0a1225;
   color: #eee5c5;
+  box-shadow: inset 0 0px 10px color-mix(in srgb, var(--opponent-accent) 50%, transparent);
+}
+.opponent-card[data-color="1"] {
+  --opponent-accent: var(--player-blue);
+  --opponent-hover-accent: var(--player-blue);
+}
+.opponent-card[data-color="2"] {
+  --opponent-accent: var(--player-red);
+  --opponent-hover-accent: var(--player-red);
+}
+.opponent-card[data-color="3"] {
+  --opponent-accent: var(--player-green);
+  --opponent-hover-accent: var(--player-green);
+}
+.opponent-card[data-color="4"] {
+  --opponent-accent: var(--player-purple);
+  --opponent-hover-accent: var(--player-purple);
 }
 .opponent-card:hover {
   transition: 0.16s ease;
   background: rgba(var(--opponent-hover-accent), 0.5);
 }
-.opponent-card.player-color-1 {
-  --opponent-accent: var(--player-blue);
-  --opponent-hover-accent: var(--player-blue);
-}
-.opponent-card.player-color-2 {
-  --opponent-accent: var(--player-red);
-  --opponent-hover-accent: var(--player-red);
-}
-.opponent-card.player-color-3 {
-  --opponent-accent: var(--player-green);
-  --opponent-hover-accent: var(--player-green);
-}
-.opponent-card.player-color-4 {
-  --opponent-accent: var(--player-purple);
-  --opponent-hover-accent: var(--player-purple);
-}
 .opponent-card > p {
   font-size: 11px;
+}
+.effect-choose-suit {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 12px;
+}
+.suit-card {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  font-weight: 700;
+  transition: filter 0.16s ease;
+}
+.suit-card[data-suit="swords"] {
+  border-color: var(--suit-sword);
+  background: #0202015b;
+  color: var(--suit-sword);
+}
+.suit-card[data-suit="pentacles"] {
+  border-color: var(--suit-pentacles);
+  background: #0202015b;
+  color: var(--suit-pentacles);
+}
+.suit-card[data-suit="wands"] {
+  border-color: var(--suit-wands);
+  background: #0202015b;
+  color: var(--suit-wands);
+}
+.suit-card[data-suit="cups"] {
+  border-color: var(--suit-cups);
+  background: #0202015b;
+  color: var(--suit-cups);
+}
+.suit-card:hover {
+  filter: brightness(1.08);
+}
+.suit-card:focus-visible {
+  outline: 2px solid #eee5c5;
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .suit-card {
+    border-color: ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+  .suit-card:focus-visible {
+    outline-color: Highlight;
+  }
 }
 .effect-column-options {
   display: grid;

@@ -29,7 +29,7 @@ export function CreateRoomModal({
           >
             <Users size={17} />
             <strong>{count} Players</strong>
-            <small>{count === 2 ? 5 : count === 3 ? 4 : 3} Pantheon cards to win</small>
+            <small>{count === 2 ? 5 : count === 3 ? 4 : 3} cards in the Pantheon to win</small>
           </button>
         ))}
       </div>

@@ -12,6 +12,8 @@ export type EffectTargetMode =
   | "hand-multi"
   | "discard"
   | "field"
+  | "own-pantheon"
+  | "wounded"
   | "wands-field"
   | "own-field-multi"
   | "opponents-field-multi"

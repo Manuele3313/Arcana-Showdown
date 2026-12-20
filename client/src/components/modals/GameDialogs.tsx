@@ -371,7 +371,7 @@ export function GameDialogs({
           [];
         return commanders.length ? (
           <>
-            <p className="modal-intro">Choose a new Commander from your hand.</p>
+            <p className="modal-intro">Choose a Commander to summon from your hand.</p>
             <div className="effect-target-cards">
               {commanders.map((card) =>
                 cardOption(card, () =>
@@ -837,7 +837,6 @@ export function GameDialogs({
                   <div className="empty-state">
                     <span className="empty-pile-glyph">▤</span>
                     <b>This pile is empty.</b>
-                    <small>No cards have been discarded to this pile yet.</small>
                   </div>
                 )}
               </div>

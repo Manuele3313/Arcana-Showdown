@@ -1506,7 +1506,7 @@ export class GameEngine {
   }
 
   private resolvePage(room: InternalRoom, player: InternalPlayer) {
-    if (player.destinySide === "DOOM") {
+    if (player.destinySide === "FATE") {
       throw new Error("You already have the Fate Card");
     }
     player.destinySide = "FATE";

@@ -6,6 +6,7 @@ import {
   type CardTemplate,
   type GameAction,
   type GameState,
+  type MindCopySelection,
   type Suit,
   SUITS,
 } from "@arcana-showdown/shared";
@@ -41,7 +42,6 @@ function effectTargetMode(
     if (cardName === "Wheel Of Fortune") {
       return "suit";
     }
-    //TODO: Add Hope?
     if (cardName === "Time") {
       return "hand";
     }
@@ -72,7 +72,6 @@ function effectTargetMode(
     }
   } else {
     if (cardName === "The World") {
-      //TODO: Change this to pantheon
       return "world";
     }
     if (cardName === "The Abyss" || cardName === "Envy") {
@@ -268,7 +267,14 @@ export function GamePage({
       commanderChoiceId: target.commanderChoiceId,
       selectedCardIds: target.selectedCardIds,
     };
-    if (selection.source === "instant") {
+    if (selection.mindCopy) {
+      emit({
+        type: "resolve-instant",
+        ...common,
+        cardInstanceId: selection.cardInstanceId,
+        mindCopy: selection.mindCopy,
+      });
+    } else if (selection.source === "instant") {
       emit({
         type: "resolve-instant",
         cardInstanceId: target.cardInstanceId ?? selection.cardInstanceId,
@@ -290,6 +296,37 @@ export function GamePage({
       emit({ type: "resolve-passive", ability: "hanged-man", ...common });
     }
     setPendingTargetSelection(null);
+    setSelectionCardIds([]);
+    setSelectedIds([]);
+  };
+  const beginMindCopySelection = (mindCopy: MindCopySelection) => {
+    if (!pendingTargetSelection || pendingTargetSelection.name !== "Mind") {
+      return;
+    }
+    const copiedCard = state.majorDiscard.find((card) => card.instanceId === mindCopy.targetCardId);
+    const copiedTemplate = template(copiedCard);
+    const effect =
+      mindCopy.choice === "instant"
+        ? copiedTemplate?.instantEffect
+        : copiedTemplate?.pantheonEffect;
+    if (!copiedTemplate || !effect) {
+      onError("That copied effect is no longer available.");
+      return;
+    }
+
+    const selection = {
+      ...pendingTargetSelection,
+      name: copiedTemplate.name,
+      effect,
+      mindCopy,
+    };
+    const mode = effectTargetMode(copiedTemplate.name, mindCopy.choice);
+    if (!mode) {
+      resolveTargetSelection(selection, {});
+      return;
+    }
+
+    setPendingTargetSelection({ ...selection, mode });
     setSelectionCardIds([]);
     setSelectedIds([]);
   };
@@ -958,6 +995,7 @@ export function GamePage({
         opponents={opponents}
         playerColorIndex={playerColorIndex}
         resolveTargetSelection={resolveTargetSelection}
+        beginMindCopySelection={beginMindCopySelection}
         pendingTargetSelection={pendingTargetSelection}
         screenSelectionMode={screenSelectionMode}
         setPendingTargetSelection={setPendingTargetSelection}

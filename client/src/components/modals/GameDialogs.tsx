@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import {
   SUITS,
   type CardInstance,
@@ -8,7 +8,7 @@ import {
   type Suit,
 } from "@arcana-showdown/shared";
 import { CardSprite } from "../CardSprite";
-import { MindEffectModal } from "./MindEffectModal";
+import { MindEffectModal, type MindEffectSelection } from "./MindEffectModal";
 import { Modal, ModalPresence } from "./Modal";
 import type {
   PendingPantheonActivation,
@@ -43,6 +43,7 @@ interface GameDialogsProps {
   selectionCardIds: string[];
   setSelectionCardIds: Dispatch<SetStateAction<string[]>>;
   resolveTargetSelection: (selection: PendingTargetSelection, target: TargetResolution) => void;
+  beginMindCopySelection: (selection: MindEffectSelection) => void;
   pendingPantheonActivation: PendingPantheonActivation | null;
   setPendingPantheonActivation: Dispatch<SetStateAction<PendingPantheonActivation | null>>;
   emit: (action: GameAction) => void;
@@ -84,6 +85,7 @@ export function GameDialogs({
   selectionCardIds,
   setSelectionCardIds,
   resolveTargetSelection,
+  beginMindCopySelection,
   pendingPantheonActivation,
   setPendingPantheonActivation,
   emit,
@@ -98,10 +100,36 @@ export function GameDialogs({
   unresolvedModal,
   setUnresolvedModal,
 }: GameDialogsProps) {
+  const [playerTurnOrderArray, setPlayerTurnOrderArray] = useState<Array<string | null>>(() =>
+    Array.from({ length: state.players.length }, () => null),
+  );
+  const turnOrderPrompt = prompt?.type === "turn-order" ? prompt : null;
+  // The first null is the position that needs to be filled
+  const nextTurnOrderPosition = playerTurnOrderArray.findIndex((player) => player === null);
+  const selectTurnOrderPlayer = (playerId: string) => {
+    if (!turnOrderPrompt) {
+      return;
+    }
+    const nextOrder = playerTurnOrderArray.slice();
+    const isOrderEmpty = nextOrder.every((player) => player === null);
+    if (isOrderEmpty) {
+      setPlayerTurnOrderArray([playerId, ...nextOrder.slice(1)]);
+      return;
+    }
+
+    const currentPosition = nextOrder.indexOf(playerId);
+    if (currentPosition >= 0) {
+      nextOrder[currentPosition] = null;
+    } else if (nextTurnOrderPosition >= 0) {
+      nextOrder[nextTurnOrderPosition] = playerId;
+    } else {
+      return;
+    }
+
+    setPlayerTurnOrderArray(nextOrder);
+  };
   const fieldColumnsCardsFor = (player: { fieldColumns: Record<Suit, CardInstance[]> }) =>
     SUITS.flatMap((suit) => player.fieldColumns[suit].map((card) => ({ card, suit })));
-  const fieldColumnsCountFor = (player: { fieldColumns: Record<Suit, CardInstance[]> }) =>
-    SUITS.reduce((count, suit) => count + player.fieldColumns[suit].length, 0);
   const renderTargetCard = (card: CardInstance, onSelect: () => void) => (
     <div className="effect-target-card" key={card.instanceId}>
       <CardSprite
@@ -170,11 +198,6 @@ export function GameDialogs({
       !entry.isMinor &&
       templates[entry.card.templateId]?.cardType === "Major Arcana" &&
       templates[entry.card.templateId]?.name !== "The Fool";
-    const visiblePantheonCard = (
-      entry: GameState["players"][number]["pantheon"][number],
-    ): entry is GameState["players"][number]["pantheon"][number] & {
-      card: CardInstance;
-    } => !!entry.card && entry.faceUp;
     const opponentChoiceList = () => {
       const cardName = selection.name;
       const choices = opponents.filter((opponent) => {
@@ -210,7 +233,6 @@ export function GameDialogs({
         <p className="modal-intro">There are no eligible opponents for this effect.</p>
       );
     };
-
     switch (selection.mode) {
       case "opponent":
         return opponentChoiceList();
@@ -371,7 +393,9 @@ export function GameDialogs({
             (entry) =>
               entry.faceUp &&
               templates[entry.card.templateId]?.cardType === "Major Arcana" &&
-              templates[entry.card.templateId]?.name !== "The Fool",
+              templates[entry.card.templateId]?.name !== "The Fool" &&
+              // Temperance cannot choose itself
+              templates[entry.card.templateId]?.name !== "Temperance",
           ) ?? [];
         if (!selection.selectedCardId) {
           return ownChoices.length ? (
@@ -648,32 +672,82 @@ export function GameDialogs({
     <>
       <ModalPresence>
         {prompt && !fatePrompt && !replacementPrompt && (
-          <Modal title={prompt.title} onClose={() => {}}>
-            {prompt.type === "column" ? (
+          <Modal
+            title={prompt.title}
+            onClose={() => {}}
+            wide={prompt.type === "commander" && prompt.data?.source === "betrayal"}
+          >
+            {prompt.type === "turn-order" ? (
+              <>
+                {nextTurnOrderPosition >= 0 && (
+                  <p className="modal-intro">
+                    Choose the player who will go{" "}
+                    {["first", "second", "third", "fourth"][nextTurnOrderPosition]}.
+                  </p>
+                )}
+                {nextTurnOrderPosition === -1 && (
+                  <p className="modal-intro">You have selected the turn order for this Round.</p>
+                )}
+                <div className="effect-target-opponents">
+                  {prompt.options?.map((opponent) => {
+                    const position = playerTurnOrderArray.indexOf(opponent.id);
+                    return (
+                      <button
+                        type="button"
+                        className="opponent-card turn-order-option"
+                        data-color={playerColorIndex(opponent.id)}
+                        aria-pressed={position >= 0}
+                        onClick={() => selectTurnOrderPlayer(opponent.id)}
+                        key={opponent.id}
+                      >
+                        <strong>{`${position < 0 ? "" : position + 1 + "."} ${opponent.label}`}</strong>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="modal-actions">
+                  <button
+                    type="button"
+                    className="button button-primary"
+                    // Some players still need to be placed in the turn order
+                    disabled={playerTurnOrderArray.some((playerId) => playerId === null)}
+                    onClick={() =>
+                      submitPrompt(
+                        playerTurnOrderArray.filter(
+                          (playerId): playerId is string => playerId !== null,
+                        ),
+                      )
+                    }
+                  >
+                    Confirm turn order
+                  </button>
+                </div>
+              </>
+            ) : prompt.type === "column" ? (
               <div className="effect-choose-suit">
-                {prompt.options?.map((option) => (
+                {prompt.options?.map((suit) => (
                   <button
                     type="button"
                     className="suit-card"
-                    data-suit={option.id.toLowerCase()}
-                    onClick={() => submitPrompt(option.id)}
-                    key={option.id}
+                    data-suit={suit.id.toLowerCase()}
+                    onClick={() => submitPrompt(suit.id)}
+                    key={suit.id}
                   >
-                    <strong>{option.label}</strong>
+                    <strong>{suit.label}</strong>
                   </button>
                 ))}
               </div>
             ) : prompt.type === "commander" ? (
               <>
                 <div className="effect-target-cards">
-                  {prompt.options?.map((option) => {
-                    const card = local?.hand.find((item) => item.instanceId === option.id);
+                  {prompt.options?.map((card) => {
+                    const targetCard = local?.hand.find((item) => item.instanceId === card.id);
                     return (
-                      <div className="effect-target-card" key={option.id}>
+                      <div className="effect-target-card" key={card.id}>
                         <CardSprite
-                          template={template(card)}
+                          template={template(targetCard)}
                           onClick={() => {
-                            submitPrompt(option.id);
+                            submitPrompt(card.id);
                             setPromptChoices([]);
                           }}
                         />
@@ -726,11 +800,6 @@ export function GameDialogs({
                     </button>
                   ))}
                 </div>
-                {prompt.type === "turn-order" && (
-                  <p className="modal-intro">
-                    Select each player in their desired turn order, one at a time.
-                  </p>
-                )}
               </>
             )}
           </Modal>
@@ -741,10 +810,10 @@ export function GameDialogs({
           <Modal
             title={
               inspectPile === "major"
-                ? `Major Arcana Discard Pile (${selectedDiscard.length})`
+                ? `Major Arcana Discard Pile (${selectedDiscard.length} Cards)`
                 : inspectPile === "minor"
-                  ? `Minor Arcana Discard Pile (${selectedDiscard.length})`
-                  : `Purged Major Arcana (${selectedDiscard.length})`
+                  ? `Minor Arcana Discard Pile (${selectedDiscard.length} Cards)`
+                  : `Purged Major Arcana (${selectedDiscard.length} Cards)`
             }
             onClose={() => setInspectPile(null)}
             wide
@@ -752,7 +821,6 @@ export function GameDialogs({
             <div className="discard-pile-view">
               <div className="discard-pile-instructions">
                 <span>Hover any card to view it.</span>
-                <span className="discard-pile-count">{selectedDiscard.length} cards</span>
               </div>
               <div className="pile-viewer">
                 {selectedDiscard.length ? (
@@ -853,9 +921,8 @@ export function GameDialogs({
           (pendingTargetSelection.name === "Mind" ? (
             <MindEffectModal
               cards={state.majorDiscard}
-              hand={local?.hand ?? []}
               templates={templates}
-              onChoose={(selection) => resolveTargetSelection(pendingTargetSelection, selection)}
+              onChoose={beginMindCopySelection}
               onClose={() => {
                 setPendingTargetSelection(null);
                 setSelectionCardIds([]);

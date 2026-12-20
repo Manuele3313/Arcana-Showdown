@@ -103,7 +103,9 @@ export function PlayerBoard({
       const count = state.pantheon.length;
       return pantheonTarget ? `Pantheon · ${count}/${pantheonTarget}` : `Pantheon · ${count}`;
     }
-    if (zone === "playedMinorArcana") return "Played Minor Arcana";
+    if (zone === "playedMinorArcana") {
+      return "Played Minor Arcana";
+    }
     return zone;
   };
 

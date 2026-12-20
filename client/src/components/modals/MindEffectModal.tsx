@@ -1,73 +1,23 @@
-import { useState } from "react";
-import type { CardInstance, CardTemplate } from "@arcana-showdown/shared";
+import type { CardInstance, CardTemplate, MindCopySelection } from "@arcana-showdown/shared";
 import { CardSprite } from "../CardSprite";
 import { Modal } from "./Modal";
 
-type MindEffectChoice = "instant" | "pantheon";
-
 interface MindEffectModalProps {
   cards: CardInstance[];
-  hand: CardInstance[];
   templates: Record<string, CardTemplate>;
   onChoose: (selection: MindEffectSelection) => void;
   onClose: () => void;
 }
 
-interface MindEffectSelection {
-  targetCardId: string;
-  choice: MindEffectChoice;
-  commanderChoiceId?: string;
-}
+export type MindEffectSelection = MindCopySelection;
 
-export function MindEffectModal({
-  cards,
-  hand,
-  templates,
-  onChoose,
-  onClose,
-}: MindEffectModalProps) {
-  const [pendingTime, setPendingTime] = useState<{
-    targetCardId: string;
-    choice: MindEffectChoice;
-  } | null>(null);
-
-  const chooseEffect = (card: CardInstance, choice: MindEffectChoice) => {
-    if (choice === "instant" && templates[card.templateId]?.name === "Time") {
-      setPendingTime({ targetCardId: card.instanceId, choice });
-      return;
-    }
-    onChoose({ targetCardId: card.instanceId, choice });
-  };
-
+export function MindEffectModal({ cards, templates, onChoose, onClose }: MindEffectModalProps) {
   return (
     <Modal title="Choose an effect to copy with Mind" onClose={onClose} wide>
       <p className="modal-intro">
         Choose a discarded Major Arcana and the type of effect for Mind to copy.
       </p>
-      {pendingTime ? (
-        hand.length ? (
-          <div className="effect-target-cards">
-            {hand.map((card) => (
-              <div className="effect-target-card" key={card.instanceId}>
-                <CardSprite template={templates[card.templateId]} />
-                <button
-                  type="button"
-                  onClick={() =>
-                    onChoose({
-                      ...pendingTime,
-                      commanderChoiceId: card.instanceId,
-                    })
-                  }
-                >
-                  Choose as Commander
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="modal-intro">There are no eligible cards in your hand to choose.</p>
-        )
-      ) : cards.length ? (
+      {cards.length ? (
         <div className="effect-target-cards">
           {cards.map((card) => {
             const template = templates[card.templateId];
@@ -80,7 +30,7 @@ export function MindEffectModal({
                     <button
                       type="button"
                       className="mind-effect-button mind-effect-button-instant"
-                      onClick={() => chooseEffect(card, "instant")}
+                      onClick={() => onChoose({ targetCardId: card.instanceId, choice: "instant" })}
                     >
                       Instant
                     </button>
@@ -89,7 +39,9 @@ export function MindEffectModal({
                     <button
                       type="button"
                       className="mind-effect-button mind-effect-button-pantheon"
-                      onClick={() => chooseEffect(card, "pantheon")}
+                      onClick={() =>
+                        onChoose({ targetCardId: card.instanceId, choice: "pantheon" })
+                      }
                     >
                       Pantheon
                     </button>

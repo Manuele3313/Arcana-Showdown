@@ -762,6 +762,95 @@ void test("Mind resolves copied Time with the replacement Commander in the same 
   assert.equal(room.prompts.has(playerId), false);
 });
 
+void test("Mind resolves copied High Priestess with the selected opponent", () => {
+  const engine = new GameEngine();
+  const playerId = engine.createSession("mind-priestess-session-01", "First");
+  const opponentId = engine.createSession("mind-priestess-session-02", "Second");
+  const room = engine.createRoom(playerId, 2, false);
+
+  engine.joinRoom(opponentId, room.code);
+  engine.setReady(opponentId, true);
+  engine.startMatch(playerId);
+
+  const player = room.players.find((entry) => entry.id === playerId)!;
+  const opponent = room.players.find((entry) => entry.id === opponentId)!;
+  const mind = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "Mind",
+  )!;
+  const highPriestess = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The High Priestess",
+  )!;
+  const fool = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The Fool",
+  )!;
+  const copiedCard = { instanceId: "mind-priestess-target", templateId: highPriestess.id };
+  const stolenCard = { instanceId: "mind-priestess-stolen", templateId: fool.id };
+  player.commander = { instanceId: "mind-priestess-commander", templateId: mind.id };
+  player.hand = [];
+  opponent.hand = [stolenCard];
+  room.majorDiscard = [copiedCard];
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [playerId, opponentId];
+  room.turnIndex = 0;
+  room.activePlayerId = playerId;
+
+  engine.act(playerId, {
+    type: "resolve-instant",
+    mindCopy: { targetCardId: copiedCard.instanceId, choice: "instant" },
+    targetPlayerId: opponentId,
+  });
+
+  assert.deepEqual(player.hand, [stolenCard]);
+  assert.deepEqual(opponent.hand, []);
+  assert.deepEqual(room.purgedPile, [copiedCard]);
+});
+
+void test("Mind preserves Temperance's copied Pantheon choice", () => {
+  const engine = new GameEngine();
+  const playerId = engine.createSession("mind-temperance-session-01", "First");
+  const opponentId = engine.createSession("mind-temperance-session-02", "Second");
+  const room = engine.createRoom(playerId, 2, false);
+
+  engine.joinRoom(opponentId, room.code);
+  engine.setReady(opponentId, true);
+  engine.startMatch(playerId);
+
+  const player = room.players.find((entry) => entry.id === playerId)!;
+  const opponent = room.players.find((entry) => entry.id === opponentId)!;
+  const mind = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "Mind",
+  )!;
+  const temperance = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "Temperance",
+  )!;
+  const witch = Object.values(engine.catalogue.templates).find(
+    (template) => template.name === "The Witch",
+  )!;
+  const copiedCard = { instanceId: "mind-temperance-target", templateId: temperance.id };
+  const ownCard = { instanceId: "mind-temperance-own", templateId: witch.id };
+  const opponentCard = { instanceId: "mind-temperance-opponent", templateId: witch.id };
+  player.commander = { instanceId: "mind-temperance-commander", templateId: mind.id };
+  player.pantheon = [{ card: ownCard, faceUp: true }];
+  opponent.pantheon = [{ card: opponentCard, faceUp: false }];
+  room.majorDiscard = [copiedCard];
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [playerId, opponentId];
+  room.turnIndex = 0;
+  room.activePlayerId = playerId;
+
+  engine.act(playerId, {
+    type: "resolve-instant",
+    mindCopy: { targetCardId: copiedCard.instanceId, choice: "pantheon" },
+    targetCardId: ownCard.instanceId,
+    targetPlayerId: opponentId,
+    choice: opponentCard.instanceId,
+  });
+
+  assert.equal(player.pantheon[0]!.card.instanceId, opponentCard.instanceId);
+  assert.equal(opponent.pantheon[0]!.card.instanceId, ownCard.instanceId);
+  assert.deepEqual(room.purgedPile, [copiedCard]);
+});
+
 void test("Mind purges a Major Arcana from discard only when Shield allows it", () => {
   const engine = new GameEngine();
   const playerId = engine.createSession("mind-purge-session-0001", "First");
@@ -842,6 +931,86 @@ void test("Time resolves directly with the selected replacement Commander", () =
   assert.deepEqual(player.hand, []);
   assert.deepEqual(room.purgedPile, [oldCommander]);
   assert.equal(room.prompts.has(playerId), false);
+});
+
+void test("Time accepts a confirmed complete turn order", () => {
+  const engine = new GameEngine();
+  const firstPlayerId = engine.createSession("time-order-session-0001", "First");
+  const secondPlayerId = engine.createSession("time-order-session-0002", "Second");
+  const thirdPlayerId = engine.createSession("time-order-session-0003", "Third");
+  const room = engine.createRoom(firstPlayerId, 3, false);
+
+  engine.joinRoom(secondPlayerId, room.code);
+  engine.joinRoom(thirdPlayerId, room.code);
+  engine.setReady(secondPlayerId, true);
+  engine.setReady(thirdPlayerId, true);
+  engine.startMatch(firstPlayerId);
+
+  room.timeOrderPending = true;
+  room.prompts.set(firstPlayerId, {
+    id: "time-order-prompt",
+    playerId: firstPlayerId,
+    type: "turn-order",
+    title: "Set this round's turn order",
+    options: [
+      { id: firstPlayerId, label: "First" },
+      { id: secondPlayerId, label: "Second" },
+      { id: thirdPlayerId, label: "Third" },
+    ],
+    data: { remaining: [firstPlayerId, secondPlayerId, thirdPlayerId] },
+  });
+
+  const confirmedOrder = [thirdPlayerId, firstPlayerId, secondPlayerId];
+  engine.act(firstPlayerId, {
+    type: "prompt-response",
+    promptId: "time-order-prompt",
+    value: confirmedOrder,
+  });
+
+  assert.deepEqual(room.turnOrder, confirmedOrder);
+  assert.deepEqual(
+    room.players.map((player) => player.turnOrderIndex),
+    [2, 3, 1],
+  );
+  assert.equal(room.timeOrderPending, false);
+  assert.equal(room.prompts.has(firstPlayerId), false);
+});
+
+void test("Time rejects an incomplete confirmed turn order without changing the prompt", () => {
+  const engine = new GameEngine();
+  const firstPlayerId = engine.createSession("time-order-invalid-0001", "First");
+  const secondPlayerId = engine.createSession("time-order-invalid-0002", "Second");
+  const room = engine.createRoom(firstPlayerId, 2, false);
+
+  engine.joinRoom(secondPlayerId, room.code);
+  engine.setReady(secondPlayerId, true);
+  engine.startMatch(firstPlayerId);
+
+  room.timeOrderPending = true;
+  room.prompts.set(firstPlayerId, {
+    id: "time-order-invalid-prompt",
+    playerId: firstPlayerId,
+    type: "turn-order",
+    title: "Set this round's turn order",
+    options: [
+      { id: firstPlayerId, label: "First" },
+      { id: secondPlayerId, label: "Second" },
+    ],
+    data: { remaining: [firstPlayerId, secondPlayerId] },
+  });
+
+  assert.throws(
+    () =>
+      engine.act(firstPlayerId, {
+        type: "prompt-response",
+        promptId: "time-order-invalid-prompt",
+        value: [firstPlayerId],
+      }),
+    /Turn order must contain each player exactly once/,
+  );
+  assert.deepEqual(room.turnOrder, []);
+  assert.equal(room.timeOrderPending, true);
+  assert.equal(room.prompts.has(firstPlayerId), true);
 });
 
 void test("The Wounded targets an opponent, summons a replacement, and checks for a win", () => {

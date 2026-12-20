@@ -87,7 +87,7 @@ export function WaitingRoom({
         <small>
           {allReady
             ? "All players are ready."
-            : `Waiting for ${state.numberOfPlayers - state.players.length} player(s) and all ready checks.`}
+            : `${state.players.filter((player) => player.ready).length} out of ${state.numberOfPlayers} players are ready.`}
         </small>
       </div>
     </section>

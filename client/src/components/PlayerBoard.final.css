@@ -482,7 +482,8 @@
 }
 .player-board .play-column-button {
   position: absolute;
-  z-index: 7;
+  /* Too many cards in a column must not go over this button */
+  z-index: 60;
   bottom: 2px;
   left: 50%;
   transform: translateX(-50%);

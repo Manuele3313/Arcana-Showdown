@@ -495,7 +495,7 @@ export class GameEngine {
           throw new Error("Commander already selected.");
         }
         if (action.cardInstanceId !== null) {
-          const card = this.removeFrom(player.hand, action.cardInstanceId);
+          const card = this.takeCardFrom(player.hand, action.cardInstanceId);
           player.commander = card;
           player.commanderFaceUp = false;
         } else if (player.hand.length > 0) {
@@ -538,11 +538,6 @@ export class GameEngine {
         break;
       case "end-turn":
         this.requireBattlePhaseTurn(room, player);
-        if (!action.force && this.hasUnresolvedEffects(room, player)) {
-          throw new Error(
-            "You still have unresolved card effects available. Confirm ending your turn anyway.",
-          );
-        }
         player.turnEnded = true;
         this.writeInActionLog(room, `${player.nickname} ended their turn.`, "system");
         this.advanceTurn(room);
@@ -851,7 +846,7 @@ export class GameEngine {
         this.orderedPlayers(room).map((player) => player.id),
       );
     }
-    this.writeInActionLog(room, "Battle Phase begins. Commanders revealed.", "system");
+    this.writeInActionLog(room, "Battle Phase begins.", "system");
   }
 
   private beginDeployment(room: InternalRoom, player: InternalPlayer): void {
@@ -977,8 +972,15 @@ export class GameEngine {
       return;
     }
     if (prompt.type === "turn-order") {
+      if (Array.isArray(value)) {
+        this.setTurnOrder(room, value);
+        room.timeOrderPending = false;
+        this.completePrompt(room, player, prompt);
+        return;
+      }
+
       const remaining = (prompt.data?.remaining as string[] | undefined) ?? [];
-      if (typeof value !== "string" || !remaining.includes(value)) {
+      if (!remaining.includes(value)) {
         throw new Error("Choose a player who has not yet been ordered.");
       }
       const ordered = ((prompt.data?.ordered as string[] | undefined) ?? []).concat(value);
@@ -990,8 +992,8 @@ export class GameEngine {
           data: { remaining: next, ordered },
         });
       } else {
-        room.timeOrderPending = false;
         this.setTurnOrder(room, ordered);
+        room.timeOrderPending = false;
         this.completePrompt(room, player, prompt);
       }
       return;
@@ -1068,7 +1070,7 @@ export class GameEngine {
     }
 
     if (cardInstanceId !== "none") {
-      player.commander = this.removeFrom(player.hand, cardInstanceId);
+      player.commander = this.takeCardFrom(player.hand, cardInstanceId);
     }
     player.commanderFaceUp = false;
     player.commanderInstantResolved = false;
@@ -1089,12 +1091,11 @@ export class GameEngine {
         for (const owner of room.players) {
           owner.commanderFaceUp = owner.commander !== null;
         }
-        this.writeInActionLog(room, "Betrayal Commanders revealed simultaneously.", "system");
       } else {
         player.commanderFaceUp = player.commander !== null;
         this.writeInActionLog(
           room,
-          `${player.nickname}'s new Commander was revealed.`,
+          `${player.nickname}'s new Commander is revealed.`,
           "system",
           player.id,
         );
@@ -1256,13 +1257,6 @@ export class GameEngine {
       }
     }
 
-    const mindText = resolution.copiedFromMind ? " through Mind" : "";
-    this.writeInActionLog(
-      room,
-      `${source.nickname} resolved ${resolution.completionCardName}'s ${resolution.completionEffect} effect${mindText}.`,
-      "effect",
-      source.id,
-    );
     if (resolution.finishRoundWinnerId) {
       const winnerId = resolution.finishRoundWinnerId;
       room.forcedRoundWinnerId = winnerId;
@@ -1422,6 +1416,7 @@ export class GameEngine {
     player: InternalPlayer,
     action: Extract<GameAction, { type: "resolve-minor-arcana" }>,
   ): void {
+    // Did the player play the Minor Arcana?
     const played = player.playedMinorArcana.find(
       (entry) => entry.card.instanceId === action.cardInstanceId,
     );
@@ -1429,54 +1424,27 @@ export class GameEngine {
       throw new Error("You cannot resolve this effect.");
     }
     const template = this.catalogue.templateFor(played.card);
-    if (!template.passiveEffect) {
-      played.effectResolved = true;
-      this.writeInActionLog(
-        room,
-        `${player.nickname} resolved ${this.display(room, played.card)}; it has no effect.`,
-        "effect",
-        player.id,
-      );
-      return;
-    }
-    if (!this.canResolveMinorArcanaEffect(room, player, played.card)) {
-      throw new Error("You cannot resolve this effect.");
-    }
+
     switch (template.rank) {
       case "King":
-        player.resolvedKingsCount += 1;
-        this.writeInActionLog(
-          room,
-          `${player.nickname} resolved a King. Minor Arcana score is now ×${2 ** player.resolvedKingsCount}.`,
-          "effect",
-          player.id,
-        );
+        this.resolveKing(room, player);
         break;
       case "Queen":
         this.deployMinorArcanaFromDeck(room, player, 2);
         break;
       case "Knight":
-        if (!(action.selectedCardIds ?? []).length) {
-          throw new Error("Select Minor Arcana from an opponent's Field.");
-        }
-        this.destroySelectedMinorArcana(room, player, action.selectedCardIds ?? [], 2);
-        break;
+        this.resolveKnight(room, player, action);
       case "Page":
-        if (player.destinySide === "FATE") {
-          throw new Error("The Page's effect requires you to have the Doom card.");
-        }
-        player.destinySide = "FATE";
-        this.writeInActionLog(
-          room,
-          `${player.nickname} flipped their Doom card`,
-          "effect",
-          player.id,
-        );
+        this.resolvePage(room, player);
         break;
       case "Sigil":
+        // TODO: Add functions to resolve Sigils
         if (template.suit === "Pentacles") {
           this.deployMinorArcanaFromDeck(room, player, 1);
         } else if (template.suit === "Cups") {
+          if (this.allCardsInFieldForPlayer(player).length <= 0) {
+            throw new Error("There are no Minor Arcana left in your Field");
+          }
           const card = this.findCardInPlayerField(player, action.targetCardId);
           if (!card || !action.targetColumn || !SUITS.includes(action.targetColumn)) {
             throw new Error("Choose a Field card and destination column.");
@@ -1484,13 +1452,15 @@ export class GameEngine {
           this.removeMinorArcanaFromField(player, card.instanceId);
           player.fieldColumns[action.targetColumn].push(card);
         } else if (template.suit === "Wands") {
+          if (this.allCardsInFieldForPlayer(player).length <= 0) {
+            throw new Error("There are no Minor Arcana left in your Field");
+          }
           const card = this.findCardInPlayerField(player, action.targetCardId);
           if (!card) {
             throw new Error("Choose a Minor Arcana in your Field.");
           }
           this.removeMinorArcanaFromField(player, card.instanceId);
           player.playedMinorArcana.push({ card, effectResolved: false });
-          player.playedThisRound = true;
         }
         break;
     }
@@ -1501,6 +1471,46 @@ export class GameEngine {
       "effect",
       player.id,
     );
+  }
+
+  private resolveKing(room: InternalRoom, player: InternalPlayer) {
+    player.resolvedKingsCount += 1;
+    this.writeInActionLog(
+      room,
+      `${player.nickname} resolved a King. Their Minor Arcana score is now ×${2 ** player.resolvedKingsCount}.`,
+      "effect",
+      player.id,
+    );
+  }
+
+  private resolveKnight(
+    room: InternalRoom,
+    player: InternalPlayer,
+    action: Extract<GameAction, { type: "resolve-minor-arcana" }>,
+  ) {
+    if (this.shieldDistortion(room)) {
+      throw new Error("The Shield Prevents destroying Minor Arcana.");
+    }
+    if (
+      !room.players.some(
+        (other) => other.id !== player.id && this.allCardsInFieldForPlayer(other).length > 0,
+      )
+    ) {
+      throw new Error("There are no Minor Arcana for you to destroy.");
+    }
+
+    if (!(action.selectedCardIds ?? []).length) {
+      throw new Error("Select Minor Arcana from the opponents' Field.");
+    }
+    this.destroySelectedMinorArcana(room, player, action.selectedCardIds ?? [], 2);
+  }
+
+  private resolvePage(room: InternalRoom, player: InternalPlayer) {
+    if (player.destinySide === "DOOM") {
+      throw new Error("You already have the Fate Card");
+    }
+    player.destinySide = "FATE";
+    this.writeInActionLog(room, `${player.nickname} flipped their Doom card`, "effect", player.id);
   }
 
   private resolveInstantEffect(
@@ -1595,6 +1605,14 @@ export class GameEngine {
       }
       return target;
     };
+    // Write in the log BEFORE resolving the effect
+    const mindText = resolution.copiedFromMind ? " through Mind" : "";
+    this.writeInActionLog(
+      room,
+      `${player.nickname} resolves ${resolution.completionCardName}'s instant effect${mindText}.`,
+      "effect",
+      player.id,
+    );
     switch (name) {
       case "The Fool": {
         const opponents = room.players.filter((other) => other.id !== player.id);
@@ -1604,20 +1622,24 @@ export class GameEngine {
         return;
       }
       case "Mind": {
-        const selectedCard = room.majorDiscard.find(
-          (entry) => entry.instanceId === action.targetCardId,
-        );
-        if (!selectedCard || (action.choice !== "pantheon" && action.choice !== "instant")) {
+        const mindCopy =
+          action.mindCopy ??
+          (action.targetCardId && (action.choice === "pantheon" || action.choice === "instant")
+            ? { targetCardId: action.targetCardId, choice: action.choice }
+            : undefined);
+        const selectedCard =
+          mindCopy && room.majorDiscard.find((entry) => entry.instanceId === mindCopy.targetCardId);
+        if (!selectedCard || !mindCopy) {
           throw new Error(
             "Choose a Pantheon or Instant effect of a Major Arcana in the Discard Pile.",
           );
         }
         const chosen = this.catalogue.templateFor(selectedCard);
-        const chosenEffect = action.choice;
+        const chosenEffect = mindCopy.choice;
         if (chosenEffect === "pantheon" && chosen.pantheonEffect && this.obeliskDistortion(room)) {
           throw new Error("The Obelisk blocks Pantheon effects.");
         }
-        const card = this.purgeMajorArcanaFromDiscard(room, action.targetCardId ?? "");
+        const card = this.purgeMajorArcanaFromDiscard(room, mindCopy.targetCardId);
         this.writeInActionLog(
           room,
           `${player.nickname} purged ${this.catalogue.templateFor(card).name} with Mind.`,
@@ -1831,7 +1853,7 @@ export class GameEngine {
           throw new Error("Choose a new Commander from your hand.");
         }
         target.pantheon.push({ card: player.commander, faceUp: true });
-        player.commander = this.removeFrom(player.hand, replacement.instanceId);
+        player.commander = this.takeCardFrom(player.hand, replacement.instanceId);
         player.commanderFaceUp = true;
         player.commanderInstantResolved = false;
         this.checkForWin(room, target);
@@ -1927,7 +1949,7 @@ export class GameEngine {
       case "Temperance": {
         const card = room.majorDiscard.find((item) => item.instanceId === action.targetCardId);
         if (!card) {
-          throw new Error("Choose a Major Arcana in the discard destinationDiscardPile.");
+          throw new Error("Choose a Major Arcana in the Discard Pile.");
         }
         room.majorDiscard.splice(room.majorDiscard.indexOf(card), 1);
         player.hand.push(card);
@@ -1966,7 +1988,7 @@ export class GameEngine {
       case "Space":
       case "The Sun": {
         this.drawMajorArcana(room, player, 1);
-        if (player.hand.length) {
+        if (player.hand.length && !this.shieldDistortion(room)) {
           this.promptDestroyMajorArcanaInHand(
             room,
             player,
@@ -2056,29 +2078,35 @@ export class GameEngine {
         return;
       }
       case "Temperance": {
-        const own = player.pantheon.find(
-          (item) => item.card.instanceId === action.targetCardId && item.faceUp,
+        const playerPantheonCard = player.pantheon.find(
+          (card) => card.card.instanceId === action.targetCardId && card.faceUp,
         );
-        const target = findTargetPlayer();
-        const opposing = target.pantheon.find((item) => item.card.instanceId === action.choice);
-        if (!own || !opposing) {
+        const targetPlayer = findTargetPlayer();
+        const opponentPantheonCard = targetPlayer.pantheon.find(
+          (card) => card.card.instanceId === action.choice,
+        );
+        if (!playerPantheonCard || !opponentPantheonCard) {
           throw new Error(
-            "Choose a face up Major Arcana in your Pantheon and an opponent's Pantheon card.",
+            "Choose a face up Major Arcana in your Pantheon one in an opponent's Pantheon.",
           );
         }
         if (
-          this.catalogue.templateFor(own.card).cardType !== "Major Arcana" ||
-          this.catalogue.templateFor(own.card).name === "The Fool"
+          this.catalogue.templateFor(playerPantheonCard.card).cardType !== "Major Arcana" ||
+          this.catalogue.templateFor(playerPantheonCard.card).name === "The Fool" ||
+          this.catalogue.templateFor(playerPantheonCard.card).name === "Temperance"
         ) {
           throw new Error("Choose a face up Major Arcana in your Pantheon.");
         }
         if (
-          this.catalogue.templateFor(opposing.card).cardType !== "Major Arcana" ||
-          this.catalogue.templateFor(opposing.card).name === "The Fool"
+          this.catalogue.templateFor(opponentPantheonCard.card).cardType !== "Major Arcana" ||
+          this.catalogue.templateFor(opponentPantheonCard.card).name === "The Fool"
         ) {
           throw new Error("Choose a Major Arcana in the opponent's Pantheon.");
         }
-        [own.card, opposing.card] = [opposing.card, own.card];
+        [playerPantheonCard.card, opponentPantheonCard.card] = [
+          opponentPantheonCard.card,
+          playerPantheonCard.card,
+        ];
         return;
       }
       case "The Devil": {
@@ -2130,22 +2158,21 @@ export class GameEngine {
       }
       case "The Moon": {
         this.drawMajorArcana(room, player, 3);
-        if (!player.hand.length) {
-          throw new Error("No Major Arcana is available to discard.");
+        if (player.hand.length && !this.shieldDistortion(room)) {
+          this.promptDestroyMajorArcanaInHand(
+            room,
+            player,
+            name,
+            "pantheon",
+            resolution.sourceCardInstanceId,
+          );
         }
-        this.promptDestroyMajorArcanaInHand(
-          room,
-          player,
-          name,
-          "pantheon",
-          resolution.sourceCardInstanceId,
-        );
         return;
       }
       case "Space": {
         const time = room.purgedPile.find((card) => this.cardHasName(card, "Time"));
         if (time) {
-          player.hand.push(this.removeFrom(room.purgedPile, time.instanceId));
+          player.hand.push(this.takeCardFrom(room.purgedPile, time.instanceId));
         }
         return;
       }
@@ -2196,29 +2223,27 @@ export class GameEngine {
     }
   }
 
-  private resolveFate(room: InternalRoom, player: InternalPlayer, cardInstanceId: string): void {
+  private resolveFate(room: InternalRoom, player: InternalPlayer, newCommanderId: string): void {
     if (player.destinySide !== "FATE") {
-      throw new Error("Destiny must be on the Fate side.");
+      throw new Error("You must have the Fate card.");
     }
     if (this.shieldDistortion(room)) {
-      throw new Error("The Shield prevents destroying cards.");
+      throw new Error("The Shield prevents destroying your Commander.");
     }
     if (player.hand.length === 0) {
       throw new Error("You have no Major Arcana in your hand to summon.");
     }
-    const newCommander = this.destroyMajorArcanaFromHand(room, player, player, cardInstanceId);
-    if (player.commander) {
-      room.majorDiscard.push(player.commander);
-    }
-    player.commander = newCommander;
-    player.commanderFaceUp = true;
-    player.commanderInstantResolved = false;
+    // If a player has no commander, should they still summon?
+    // I don't know and I made the rules myself...
+    // Right now, you CANNOT.
+    this.destroyCommanderAndSummon(room, player, player, newCommanderId);
     if (!player.resolvedCatalyst) {
       player.destinySide = "DOOM";
     }
+    const newCommanderName = this.catalogue.templateFor(player.commander!).name;
     this.writeInActionLog(
       room,
-      `${player.nickname} resolved Fate and summoned ${this.display(room, newCommander)}.`,
+      `${player.nickname} resolved Fate and summoned ${newCommanderName}.`,
       "effect",
       player.id,
     );
@@ -2247,13 +2272,8 @@ export class GameEngine {
       player.extraRoundPoints += destroyed.length * 2;
     } else {
       throw new Error("That Passive ability is unavailable.");
-    }
-    this.writeInActionLog(
-      room,
-      `${player.nickname} used a Pantheon Passive ability.`,
-      "effect",
-      player.id,
-    );
+    } //TODO: ADD DEVIL
+    this.writeInActionLog(room, `${player.nickname} used a Passive effect.`, "effect", player.id);
   }
 
   private finishRound(room: InternalRoom, forcedWinnerId: string | null = null): void {
@@ -2358,7 +2378,7 @@ export class GameEngine {
     room.finishedAt = Date.now();
     this.writeInActionLog(
       room,
-      `${player.nickname} wins the match with ${player.pantheon.length} Pantheon cards!`,
+      `${player.nickname} wins the match with ${player.pantheon.length} cards in the Pantheon!`,
       "round",
       player.id,
     );
@@ -2419,58 +2439,36 @@ export class GameEngine {
     this.finishRound(room);
   }
 
-  private hasUnresolvedEffects(room: InternalRoom, player: InternalPlayer): boolean {
+  private playerHasUnresolvedEffects(room: InternalRoom, player: InternalPlayer): boolean {
     return (
       (!!player.commander &&
         !!this.catalogue.templateFor(player.commander).instantEffect &&
         !player.commanderInstantResolved) ||
-      player.playedMinorArcana.some(
-        (entry) =>
-          !entry.effectResolved && this.canResolveMinorArcanaEffect(room, player, entry.card),
-      )
+      player.playedMinorArcana.some((entry) => !entry.effectResolved)
     );
-  }
-
-  private canResolveMinorArcanaEffect(
-    room: InternalRoom,
-    player: InternalPlayer,
-    card: CardInstance,
-  ): boolean {
-    const template = this.catalogue.templateFor(card);
-    if (!template.passiveEffect) {
-      return false;
-    }
-    if (template.rank === "Queen") {
-      return (
-        !this.shieldDistortion(room) &&
-        room.players.some(
-          (other) => other.id !== player.id && this.allCardsInFieldForPlayer(other).length > 0,
-        )
-      );
-    }
-    if (template.rank === "Sigil" && template.suit === "Pentacles") {
-      return room.minorDeck.length > 0 || room.minorDiscard.length > 0;
-    }
-    if (template.rank === "Sigil" && template.suit === "Cups") {
-      return this.allCardsInFieldForPlayer(player).length > 0;
-    }
-    if (template.rank === "Sigil" && template.suit === "Wands") {
-      return this.allCardsInFieldForPlayer(player).length > 0;
-    }
-    return true;
   }
 
   private drawMajorArcana(room: InternalRoom, player: InternalPlayer, count: number): void {
     for (let i = 0; i < count; i += 1) {
       if (!room.majorDeck.length && room.majorDiscard.length) {
+        room.majorDiscard = this.removeDuplicates(room.majorDiscard);
         room.majorDeck = shuffle(room.majorDiscard.splice(0));
-        this.writeInActionLog(room, "Major Discard was shuffled into a new Major Deck.", "system");
+        this.writeInActionLog(
+          room,
+          "The Major Discard Pile was shuffled into a new Major Deck.",
+          "system",
+        );
       }
       const card = room.majorDeck.pop();
       if (card) {
         player.hand.push(card);
       }
     }
+  }
+
+  // There should never be duplicates, but just in case...
+  private removeDuplicates<T>(array: Array<T>) {
+    return [...new Set(array)];
   }
 
   private promptDestroyMajorArcanaInHand(
@@ -2612,12 +2610,12 @@ export class GameEngine {
     room: InternalRoom,
     source: InternalPlayer,
     owner: InternalPlayer,
-    id: string,
-  ): CardInstance {
+    targetCardId: string,
+  ): void {
     if (this.shieldDistortion(room)) {
       throw new Error("The Shield prevents Major Arcana from being destroyed");
     }
-    const index = owner.hand.findIndex((card) => card.instanceId === id);
+    const index = owner.hand.findIndex((card) => card.instanceId === targetCardId);
     if (index < 0) {
       throw new Error("That Major Arcana is no longer in your hand.");
     }
@@ -2629,7 +2627,6 @@ export class GameEngine {
       "effect",
       source.id,
     );
-    return card!;
   }
 
   private destroyAllMajorArcanaInHand(
@@ -2795,16 +2792,14 @@ export class GameEngine {
     target: InternalPlayer,
     newCommanderId: string,
   ): void {
-    if (this.shieldDistortion(room)) {
-      throw new Error("The Shield prevents Commanders from being destroyed");
-    }
     const newCommander = target.hand.find((card) => card.instanceId === newCommanderId);
     if (!newCommander) {
       throw new Error("That card is no longer available.");
     }
     this.destroyCommander(room, source, target);
-    target.commander = this.removeFrom(target.hand, newCommanderId);
+    target.commander = this.takeCardFrom(target.hand, newCommanderId);
     target.commanderFaceUp = true;
+    target.commanderInstantResolved = false;
   }
 
   private purgeCommanderAndSummon(
@@ -2821,7 +2816,7 @@ export class GameEngine {
       throw new Error("That card is no longer available.");
     }
     this.purgeCommander(room, player);
-    player.commander = this.removeFrom(player.hand, newCommanderId);
+    player.commander = this.takeCardFrom(player.hand, newCommanderId);
     player.commanderFaceUp = true;
   }
 
@@ -2836,7 +2831,7 @@ export class GameEngine {
     if (player.commander) {
       room.majorDiscard.push(player.commander);
     }
-    const commander = this.removeFrom(player.hand, replacementId);
+    const commander = this.takeCardFrom(player.hand, replacementId);
     player.commanderFaceUp = true;
     player.commanderInstantResolved = false;
     return commander;
@@ -2922,7 +2917,7 @@ export class GameEngine {
     return SUITS.flatMap((suit) => player.fieldColumns[suit]);
   }
 
-  private removeFrom(items: CardInstance[], id: string): CardInstance {
+  private takeCardFrom(items: CardInstance[], id: string): CardInstance {
     const index = items.findIndex((card) => card.instanceId === id);
     if (index < 0) {
       throw new Error("That card is no longer available.");

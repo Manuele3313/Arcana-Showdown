@@ -159,6 +159,11 @@ export interface ClientToServerEvents {
   "chat:send": (data: { text: string }) => void;
 }
 
+export interface MindCopySelection {
+  targetCardId: string;
+  choice: "instant" | "pantheon";
+}
+
 export type GameAction =
   | { type: "mulligan"; keep: boolean }
   | { type: "doom"; resolve: boolean }
@@ -178,6 +183,7 @@ export type GameAction =
     }
   | {
       type: "resolve-instant";
+      mindCopy?: MindCopySelection;
       targetCardId?: string;
       targetPlayerId?: string;
       targetSuit?: Suit;

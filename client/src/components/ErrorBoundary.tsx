@@ -20,12 +20,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   render(): ReactNode {
-    if (!this.state.hasError) return this.props.children;
+    if (!this.state.hasError) {
+      return this.props.children;
+    }
     return (
       <main className="loading-page" role="alert">
         <h2>Something went wrong</h2>
         <p className="error-boundary-copy">
-          The table hit an unexpected display error. Reloading will restore your active session.
+          The table hit an unexpected display error. Reload the page to restore your active session.
         </p>
         <div className="error-boundary-actions">
           <button

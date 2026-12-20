@@ -1,4 +1,4 @@
-import type { Suit } from "@arcana-showdown/shared";
+import type { MindCopySelection, Suit } from "@arcana-showdown/shared";
 
 export type EffectSource = "instant" | "pantheon" | "minor" | "resolve-passive";
 export type EffectTargetMode =
@@ -27,6 +27,7 @@ export interface PendingTargetSelection {
   name: string;
   effect: string;
   selectedCardId?: string;
+  mindCopy?: MindCopySelection;
 }
 
 export interface TargetResolution {

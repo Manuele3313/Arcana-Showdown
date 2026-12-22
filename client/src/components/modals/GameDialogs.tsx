@@ -566,6 +566,7 @@ export function GameDialogs({
           })),
         );
         return (
+          //TODO: Remove?
           <>
             <p className="modal-intro">
               Select up to two Minor Arcana of your opponents to destroy.
@@ -724,6 +725,20 @@ export function GameDialogs({
                 </div>
               </>
             ) : prompt.type === "column" ? (
+              <div className="effect-choose-suit">
+                {prompt.options?.map((suit) => (
+                  <button
+                    type="button"
+                    className="suit-card"
+                    data-suit={suit.id.toLowerCase()}
+                    onClick={() => submitPrompt(suit.id)}
+                    key={suit.id}
+                  >
+                    <strong>{suit.label}</strong>
+                  </button>
+                ))}
+              </div>
+            ) : prompt.type === "suit" ? (
               <div className="effect-choose-suit">
                 {prompt.options?.map((suit) => (
                   <button
@@ -1005,7 +1020,7 @@ export function GameDialogs({
                 className="button button-danger"
                 onClick={() => {
                   setUnresolvedModal(false);
-                  emit({ type: "end-turn", force: true });
+                  emit({ type: "end-turn" });
                 }}
               >
                 End Turn Anyway

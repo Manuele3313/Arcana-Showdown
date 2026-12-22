@@ -72,6 +72,7 @@ interface InternalRoom {
   minorDiscard: CardInstance[];
   purgedPile: CardInstance[];
   turnOrder: string[];
+  devilChosenColumn: Suit | null;
   turnIndex: number;
   activePlayerId: string | null;
   prompts: Map<string, PendingPrompt>;
@@ -79,6 +80,8 @@ interface InternalRoom {
   pendingMajorArcanaResolutions: Map<string, PendingMajorArcanaResolution>;
   resolvingMajorArcanaId: string | null;
   timeOrderPending: boolean;
+  devilSuitPending: boolean;
+  // TODO: What is this^
   forcedRoundWinnerId: string | null;
   log: ActionLogEntry[];
   chat: ChatMessage[];
@@ -195,6 +198,7 @@ export class GameEngine {
       minorDiscard: [],
       purgedPile: [],
       turnOrder: [],
+      devilChosenColumn: null,
       turnIndex: -1,
       activePlayerId: null,
       prompts: new Map(),
@@ -202,6 +206,7 @@ export class GameEngine {
       pendingMajorArcanaResolutions: new Map(),
       resolvingMajorArcanaId: null,
       timeOrderPending: false,
+      devilSuitPending: false,
       forcedRoundWinnerId: null,
       log: [],
       chat: [],
@@ -349,7 +354,7 @@ export class GameEngine {
             (remainingPlayer.commander !== null || remainingPlayer.hand.length === 0),
         )
       ) {
-        this.beginBattlePhase(room);
+        this.startBattlePhase(room);
       }
     } else if (wasActivePlayer && room.phase === "BATTLE_PHASE") {
       this.advanceTurn(room);
@@ -502,14 +507,8 @@ export class GameEngine {
           throw new Error("Choose a card from your hand.");
         }
         player.prepStep = "done";
-        this.writeInActionLog(
-          room,
-          `${player.nickname} locked in a Commander.`,
-          "action",
-          playerId,
-        );
         if (room.players.every((p) => p.prepStep === "done" && p.commander !== null)) {
-          this.beginBattlePhase(room);
+          this.startBattlePhase(room);
         }
         break;
       case "play-column":
@@ -727,16 +726,6 @@ export class GameEngine {
       queuedDeployments: _queued,
       ...localPlayer
     } = me;
-    const distortingEffects: string[] = [];
-    for (const player of room.players) {
-      if (!player.commander || (!player.commanderFaceUp && player.id !== viewerId)) {
-        continue;
-      }
-      const commander = this.catalogue.templateFor(player.commander);
-      if (commander.distortionEffect) {
-        distortingEffects.push(commander.distortionEffect);
-      }
-    }
     return {
       roomCode: room.code,
       hostId: room.hostId,
@@ -765,12 +754,12 @@ export class GameEngine {
       minorDiscardCards: room.minorDiscard.map(cardWithTemplate),
       purgedCards: room.purgedPile.map(cardWithTemplate),
       turnOrder: room.turnOrder,
+      devilChosenColumn: room.devilChosenColumn,
       activePlayerId: room.activePlayerId,
       pendingPrompt: room.prompts.get(viewerId) ?? null,
       actionLog: room.log.slice(-100),
       chat: room.chat,
       pantheonTarget: CARDS_IN_PANTHEON_TO_WIN[room.numberOfPlayers],
-      distortingEffects,
     };
   }
 
@@ -819,34 +808,53 @@ export class GameEngine {
     }
   }
 
-  private beginBattlePhase(room: InternalRoom): void {
+  private startBattlePhase(room: InternalRoom): void {
     room.phase = "BATTLE_PHASE";
     for (const player of room.players) {
       player.commanderFaceUp = player.commander !== null;
     }
-    const timeOwner = room.players.find(
-      (player) =>
-        player.commander &&
-        this.cardHasName(player.commander, "Time") &&
-        !this.catalogue.templateFor(player.commander).isClassic,
-    );
-    if (timeOwner) {
-      room.timeOrderPending = true;
-      this.queuePrompt(room, {
-        id: makeId(),
-        playerId: timeOwner.id,
-        type: "turn-order",
-        title: "Set this round's turn order",
-        options: room.players.map((player) => ({ id: player.id, label: player.nickname })),
-        data: { remaining: room.players.map((player) => player.id) },
-      });
-    } else {
+    this.createPromptForDistortionOnBattlePhaseStart(room, "The Devil");
+    if (!this.createPromptForDistortionOnBattlePhaseStart(room, "Time")) {
       this.setTurnOrder(
         room,
         this.orderedPlayers(room).map((player) => player.id),
       );
     }
-    this.writeInActionLog(room, "Battle Phase begins.", "system");
+    this.writeInActionLog(room, "The Battle Phase begins.", "system");
+  }
+
+  // Returns true if the prompt is created
+  private createPromptForDistortionOnBattlePhaseStart(
+    room: InternalRoom,
+    cardName: string,
+  ): boolean {
+    const cardOwner = room.players.find(
+      (player) => player.commander && this.cardHasName(player.commander, cardName),
+    );
+    if (cardName === "Time" && cardOwner) {
+      room.timeOrderPending = true;
+      this.queuePrompt(room, {
+        id: makeId(),
+        playerId: cardOwner.id,
+        type: "turn-order",
+        title: "Set this round's turn order.",
+        options: room.players.map((player) => ({ id: player.id, label: player.nickname })),
+        data: { remaining: room.players.map((player) => player.id) },
+      });
+      return true;
+    } else if (cardName === "The Devil" && cardOwner) {
+      room.devilSuitPending = true;
+      this.queuePrompt(room, {
+        id: makeId(),
+        playerId: cardOwner.id,
+        type: "suit",
+        title: "Choose a Column. All Players may only play that Column.",
+        options: SUITS.map((suit) => ({ id: suit, label: suit })),
+        data: { remaining: room.players.map((player) => player.id) },
+      });
+      return true;
+    }
+    return false;
   }
 
   private beginDeployment(room: InternalRoom, player: InternalPlayer): void {
@@ -893,7 +901,7 @@ export class GameEngine {
         id,
         playerId: player.id,
         type: "column",
-        title: `Place ${this.display(room, card)} in a column`,
+        title: `Place ${this.printCardInfo(room, card)} in a column`,
         options: SUITS.map((column) => ({ id: column, label: column })),
         data: {
           cardInstanceId: card.instanceId,
@@ -908,7 +916,7 @@ export class GameEngine {
     player.prepDeployRemaining -= 1;
     this.writeInActionLog(
       room,
-      `${player.nickname} deployed ${this.display(room, card)} to the ${suit} Column.`,
+      `${player.nickname} deployed ${this.printCardInfo(room, card)} to the ${suit} Column.`,
       "action",
       player.id,
     );
@@ -959,7 +967,7 @@ export class GameEngine {
       player.fieldColumns[value as Suit].push(card);
       this.writeInActionLog(
         room,
-        `${player.nickname} placed ${this.display(room, card)} in ${value}.`,
+        `${player.nickname} placed ${this.printCardInfo(room, card)} in ${value}.`,
         "action",
         player.id,
       );
@@ -971,6 +979,7 @@ export class GameEngine {
       this.completePrompt(room, player, prompt);
       return;
     }
+    // For "Time"
     if (prompt.type === "turn-order") {
       if (Array.isArray(value)) {
         this.setTurnOrder(room, value);
@@ -995,6 +1004,22 @@ export class GameEngine {
         this.setTurnOrder(room, ordered);
         room.timeOrderPending = false;
         this.completePrompt(room, player, prompt);
+      }
+      return;
+    }
+    // For "The Devil"
+    if (prompt.type === "suit") {
+      if (typeof value === "string" && SUITS.includes(value as Suit)) {
+        room.devilChosenColumn = value as Suit;
+        room.devilSuitPending = false;
+        this.writeInActionLog(
+          room,
+          "For this Round, all players may only play the " + value + " Column.",
+          "system",
+        );
+        this.completePrompt(room, player, prompt);
+      } else {
+        throw new Error("Choose one of the four Suits.");
       }
       return;
     }
@@ -1391,8 +1416,7 @@ export class GameEngine {
     if (this.hasPantheonPassive(room, player, "The Emperor") && suit === "Wands") {
       throw new Error("The Emperor prevents you from playing this Column.");
     }
-
-    if (!this.devilColumnAllows(room, suit, player)) {
+    if (room.devilChosenColumn !== null && room.devilChosenColumn !== suit) {
       throw new Error("The Devil's distortion does not allow you to play this Column.");
     }
     const cards = player.fieldColumns[suit];
@@ -1467,7 +1491,7 @@ export class GameEngine {
     played.effectResolved = true;
     this.writeInActionLog(
       room,
-      `${player.nickname} resolved ${this.display(room, played.card)}.`,
+      `${player.nickname} resolved ${this.printCardInfo(room, played.card)}.`,
       "effect",
       player.id,
     );
@@ -1507,7 +1531,7 @@ export class GameEngine {
 
   private resolvePage(room: InternalRoom, player: InternalPlayer) {
     if (player.destinySide === "FATE") {
-      throw new Error("You already have the Fate Card");
+      throw new Error("You already have the Fate Card.");
     }
     player.destinySide = "FATE";
     this.writeInActionLog(room, `${player.nickname} flipped their Doom card`, "effect", player.id);
@@ -1742,7 +1766,7 @@ export class GameEngine {
             title: "Hope: choose a new Commander",
             options: player.hand.map((card) => ({
               id: card.instanceId,
-              label: this.display(room, card),
+              label: this.printCardInfo(room, card),
             })),
             data: {
               source: "summon-commander",
@@ -1785,7 +1809,7 @@ export class GameEngine {
               title: "Betrayal: summon a new Commander",
               options: owner.hand.map((card) => ({
                 id: card.instanceId,
-                label: this.display(room, card),
+                label: this.printCardInfo(room, card),
               })),
               data: { source: "betrayal" },
             });
@@ -2070,7 +2094,7 @@ export class GameEngine {
             title: "Envy: summon a new Commander",
             options: target.hand.map((card) => ({
               id: card.instanceId,
-              label: this.display(room, card),
+              label: this.printCardInfo(room, card),
             })),
             data: { source: "envy" },
           });
@@ -2109,14 +2133,6 @@ export class GameEngine {
         ];
         return;
       }
-      case "The Devil": {
-        if (player.destinySide === "DOOM") {
-          throw new Error("You do not have the Fate card.");
-        }
-        player.extraRoundPoints += 5;
-        player.destinySide = "DOOM";
-        return;
-      }
       case "The Tower":
         for (const target of room.players) {
           target.destinySide = target.destinySide === "FATE" ? "DOOM" : "FATE";
@@ -2149,7 +2165,7 @@ export class GameEngine {
             title: "The Abyss: summon a new Commander",
             options: target.hand.map((card) => ({
               id: card.instanceId,
-              label: this.display(room, card),
+              label: this.printCardInfo(room, card),
             })),
             data: { source: "abyss" },
           });
@@ -2233,14 +2249,14 @@ export class GameEngine {
     if (player.hand.length === 0) {
       throw new Error("You have no Major Arcana in your hand to summon.");
     }
-    // If a player has no commander, should they still summon?
-    // I don't know and I made the rules myself...
-    // Right now, you CANNOT.
     this.destroyCommanderAndSummon(room, player, player, newCommanderId);
     if (!player.resolvedCatalyst) {
       player.destinySide = "DOOM";
     }
     const newCommanderName = this.catalogue.templateFor(player.commander!).name;
+    if (this.hasPantheonPassive(room, player, "The Devil")) {
+      player.extraRoundPoints += 5;
+    }
     this.writeInActionLog(
       room,
       `${player.nickname} resolved Fate and summoned ${newCommanderName}.`,
@@ -2272,7 +2288,7 @@ export class GameEngine {
       player.extraRoundPoints += destroyed.length * 2;
     } else {
       throw new Error("That Passive ability is unavailable.");
-    } //TODO: ADD DEVIL
+    }
     this.writeInActionLog(room, `${player.nickname} used a Passive effect.`, "effect", player.id);
   }
 
@@ -2281,6 +2297,9 @@ export class GameEngine {
       return;
     }
     room.phase = "END_PHASE";
+    if (room.devilChosenColumn !== null) {
+      room.devilChosenColumn = null;
+    }
     let winner: InternalPlayer | undefined;
     if (forcedWinnerId) {
       winner = this.findPlayerFromId(room, forcedWinnerId);
@@ -2404,7 +2423,7 @@ export class GameEngine {
         (owner) => owner.commander && this.cardHasName(owner.commander, "The Emperor"),
       )
     ) {
-      score = Math.abs(score) % 10;
+      score = score % 10;
     }
     if (
       room.players.some(
@@ -2485,13 +2504,14 @@ export class GameEngine {
       title: `${cardName}: choose a Major Arcana in your hand to destroy`,
       options: player.hand.map((card) => ({
         id: card.instanceId,
-        label: this.display(room, card),
+        label: this.printCardInfo(room, card),
       })),
       data: { source: "discard-after-draw", cardName, effect, sourceCardInstanceId },
     });
   }
 
   private drawMinorArcana(room: InternalRoom): CardInstance | undefined {
+    this.shuffleMinorDeckIfEmpty(room);
     return room.minorDeck.pop();
   }
 
@@ -2501,20 +2521,24 @@ export class GameEngine {
     count: number,
   ): void {
     for (let i = 0; i < count; i++) {
-      if (!room.minorDeck.length && room.minorDiscard.length) {
-        room.minorDeck = shuffle(room.minorDiscard.splice(0));
-        this.writeInActionLog(
-          room,
-          "Minor Arcana Discard was shuffled into a new Minor Deck.",
-          "system",
-        );
-      }
+      this.shuffleMinorDeckIfEmpty(room);
       let minorArcana: CardInstance | undefined = this.drawMinorArcana(room);
       if (minorArcana !== undefined) {
         this.deployMinorArcana(room, player, minorArcana);
       }
     }
     return;
+  }
+
+  private shuffleMinorDeckIfEmpty(room: InternalRoom) {
+    if (!room.minorDeck.length && room.minorDiscard.length) {
+      room.minorDeck = shuffle(room.minorDiscard.splice(0));
+      this.writeInActionLog(
+        room,
+        "Minor Arcana Discard was shuffled into a new Minor Deck.",
+        "system",
+      );
+    }
   }
 
   private deployMinorArcana(room: InternalRoom, player: InternalPlayer, card: CardInstance): void {
@@ -2548,7 +2572,7 @@ export class GameEngine {
         id: makeId(),
         playerId: player.id,
         type: "column",
-        title: `Choose a column for ${this.display(room, card)}`,
+        title: `Choose a column for ${this.printCardInfo(room, card)}`,
         options: SUITS.map((suit) => ({ id: suit, label: suit })),
         data: {
           source: "effect",
@@ -2591,6 +2615,7 @@ export class GameEngine {
     return this.hasPantheonPassive(room, player, "The Hierophant") ? 2 : 1;
   }
 
+  // TODO: Change this in accordance to the new effect
   private devilColumnAllows(room: InternalRoom, suit: Suit, player: InternalPlayer): boolean {
     const devilPlayer = room.players.find(
       (player) => player.commander && this.cardHasName(player.commander, "The Devil"),
@@ -2694,6 +2719,9 @@ export class GameEngine {
     matches: (card: CardInstance, owner: InternalPlayer) => boolean,
     limit = Infinity,
   ): CardInstance[] {
+    if (this.shieldDistortion(room)) {
+      throw new Error("The Shield prevents destroying Minor Arcana");
+    }
     const removed = this.removeMinorArcanaFromFields(owners, matches, limit);
     for (const entry of removed) {
       this.discardMinorArcana(room, source, entry);
@@ -2796,7 +2824,10 @@ export class GameEngine {
     if (!newCommander) {
       throw new Error("That card is no longer available.");
     }
-    this.destroyCommander(room, source, target);
+    // If a player has no commander, they can still summon a new one
+    if (target.commander !== null) {
+      this.destroyCommander(room, source, target);
+    }
     target.commander = this.takeCardFrom(target.hand, newCommanderId);
     target.commanderFaceUp = true;
     target.commanderInstantResolved = false;
@@ -2815,7 +2846,10 @@ export class GameEngine {
     if (!newCommander) {
       throw new Error("That card is no longer available.");
     }
-    this.purgeCommander(room, player);
+    // If a player has no commander, they can still summon a new one
+    if (player.commander !== null) {
+      this.purgeCommander(room, player);
+    }
     player.commander = this.takeCardFrom(player.hand, newCommanderId);
     player.commanderFaceUp = true;
   }
@@ -2892,21 +2926,21 @@ export class GameEngine {
   }
 
   private removeMinorArcanaFromFields(
-    owners: InternalPlayer[],
-    matches: (card: CardInstance, owner: InternalPlayer) => boolean,
+    players: InternalPlayer[],
+    matches: (card: CardInstance, player: InternalPlayer) => boolean,
     limit = Infinity,
   ): RemovedMinorArcana[] {
     const removed: RemovedMinorArcana[] = [];
-    for (const owner of owners) {
+    for (const player of players) {
       for (const suit of SUITS) {
-        const column = owner.fieldColumns[suit];
+        const column = player.fieldColumns[suit];
         for (let index = 0; index < column.length && removed.length < limit;) {
           const card = column[index]!;
-          if (!matches(card, owner)) {
+          if (!matches(card, player)) {
             index += 1;
             continue;
           }
-          removed.push({ owner, card: column.splice(index, 1)[0]! });
+          removed.push({ owner: player, card: column.splice(index, 1)[0]! });
         }
       }
     }
@@ -2925,8 +2959,7 @@ export class GameEngine {
     return items.splice(index, 1)[0]!;
   }
 
-  //TODO: Whaaat?
-  private display(room: InternalRoom, card: CardInstance): string {
+  private printCardInfo(room: InternalRoom, card: CardInstance): string {
     const template = this.catalogue.templateFor(card);
     return template.cardType === "Major Arcana"
       ? `${template.number}${template.isClassic ? "" : "'"} ${template.name}`
@@ -2935,6 +2968,12 @@ export class GameEngine {
 
   private requireBattlePhaseTurn(room: InternalRoom, player: InternalPlayer): void {
     this.requirePhase(room, "BATTLE_PHASE");
+    if (room.devilSuitPending === true) {
+      throw new Error("The Devil distortion must be resolved before taking another action.");
+    }
+    if (room.timeOrderPending === true) {
+      throw new Error("Time distortion must be resolved before taking another action.");
+    }
     if (room.activePlayerId !== player.id) {
       throw new Error("It is not your Battle Phase turn.");
     }
@@ -2946,7 +2985,7 @@ export class GameEngine {
       throw new Error(`An effect you activated is still being resolved.`);
     }
     if (room.prompts.has(player.id)) {
-      throw new Error("Answer your pending card prompt before taking another action.");
+      throw new Error("Answer your pending prompt before taking another action.");
     }
     if ([...room.prompts.values()].some((prompt) => prompt.type === "commander")) {
       throw new Error("Wait for every player to choose a Commander.");

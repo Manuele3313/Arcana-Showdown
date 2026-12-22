@@ -66,7 +66,7 @@ export interface PlayerState {
 export interface PendingPrompt {
   id: string;
   playerId: string;
-  type: "column" | "choice" | "target" | "turn-order" | "commander";
+  type: "suit" | "choice" | "target" | "turn-order" | "commander" | "column";
   title: string;
   options?: Array<{ id: string; label: string; detail?: string }>;
   data?: Record<string, unknown>;
@@ -132,12 +132,12 @@ export interface GameState {
   minorDiscardCards: Array<CardInstance & { template: CardTemplate }>;
   purgedCards: Array<CardInstance & { template: CardTemplate }>;
   turnOrder: string[];
+  devilChosenColumn: Suit | null;
   activePlayerId: string | null;
   pendingPrompt: PendingPrompt | null;
   actionLog: ActionLogEntry[];
   chat: ChatMessage[];
   pantheonTarget: number;
-  distortingEffects: string[];
 }
 
 export interface RoomSummary {
@@ -168,8 +168,7 @@ export type GameAction =
   | { type: "mulligan"; keep: boolean }
   | { type: "doom"; resolve: boolean }
   | { type: "choose-commander"; cardInstanceId: string | null }
-  //TODO: Remove "force"
-  | { type: "end-turn"; force?: boolean }
+  | { type: "end-turn" }
   | { type: "play-column"; suit: Suit }
   | {
       type: "resolve-minor-arcana";

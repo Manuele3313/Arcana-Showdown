@@ -365,7 +365,7 @@ export function GamePage({
     }
     setPendingPantheonActivation({ cardInstanceId, name, effect });
   };
-  const beginMinorResolution = (
+  const beginMinorArcanaResolution = (
     cardInstanceId: string,
     name: string,
     effect: string,
@@ -443,12 +443,17 @@ export function GamePage({
     (!!local?.commander &&
       !!templates[local.commander.templateId]?.instantEffect &&
       !local.commanderInstantResolved) ||
+    //TODO: Why passive for Minor Arcana?
     !!local?.playedMinorArcana.some(
       (entry) => !entry.effectResolved && !!templates[entry.card.templateId]?.passiveEffect,
     );
   const obeliskBlocksPassives =
-    state?.distortingEffects.some((effect) => effect.includes("Passive and Pantheon effects")) ??
-    false;
+    state?.players.some((player) => {
+      const commanderTemplateId = player.commander?.templateId;
+      return (
+        commanderTemplateId !== undefined && templates[commanderTemplateId]?.name === "The Obelisk"
+      );
+    }) ?? false;
   const playerHasCardPassive = (cardName: string): boolean => {
     const pantheonCard = local?.pantheon.find(
       (pantheonCard) => templates[pantheonCard.card.templateId]?.name === cardName,
@@ -791,7 +796,8 @@ export function GamePage({
     // The Wounded prevents the Swords and Pentacles Column from being played
     const blocked =
       (playerHasCardPassive("The Emperor") && suit === "Wands") ||
-      (playerHasCardPassive("The Wounded") && (suit === "Swords" || suit === "Pentacles"));
+      (playerHasCardPassive("The Wounded") && (suit === "Swords" || suit === "Pentacles")) ||
+      (state.devilChosenColumn !== null && state.devilChosenColumn !== suit);
 
     const cards = local?.fieldColumns[suit] ?? [];
 
@@ -964,7 +970,7 @@ export function GamePage({
         setSelectedCommander={setSelectedCommander}
         setFateSelectionOpen={setFateSelectionOpen}
         toggleSelected={toggleSelected}
-        beginMinorResolution={beginMinorResolution}
+        beginMinorArcanaResolution={beginMinorArcanaResolution}
         beginTargetSelection={beginTargetSelection}
         obeliskBlocksPassives={obeliskBlocksPassives}
         emit={emit}

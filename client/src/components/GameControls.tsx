@@ -20,7 +20,7 @@ interface GameControlsProps {
   setSelectedCommander: Dispatch<SetStateAction<string | null>>;
   setFateSelectionOpen: Dispatch<SetStateAction<boolean>>;
   toggleSelected: (id: string) => void;
-  beginMinorResolution: (
+  beginMinorArcanaResolution: (
     cardInstanceId: string,
     name: string,
     effect: string,
@@ -56,7 +56,7 @@ export function GameControls({
   setSelectedCommander,
   setFateSelectionOpen,
   toggleSelected,
-  beginMinorResolution,
+  beginMinorArcanaResolution,
   beginTargetSelection,
   obeliskBlocksPassives,
   emit,
@@ -144,7 +144,7 @@ export function GameControls({
                     key={entry.card.instanceId}
                     className="button button-small button-outline"
                     onClick={() =>
-                      beginMinorResolution(
+                      beginMinorArcanaResolution(
                         entry.card.instanceId,
                         cardTemplate.name,
                         cardTemplate.passiveEffect ?? "",
@@ -168,12 +168,7 @@ export function GameControls({
               )) && (
               <button
                 className="tiny-action"
-                disabled={
-                  obeliskBlocksPassives ||
-                  state.distortingEffects.some((effect) =>
-                    effect.includes("cannot be destroyed or Purged"),
-                  )
-                }
+                disabled={obeliskBlocksPassives}
                 onClick={() =>
                   beginTargetSelection(
                     "resolve-passive",

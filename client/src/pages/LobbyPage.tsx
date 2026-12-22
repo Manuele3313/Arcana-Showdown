@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Plus, Users } from "lucide-react";
+import { ArrowLeft, Users } from "lucide-react";
 import type { GameState, RoomSummary } from "@arcana-showdown/shared";
 import type { GameSocket } from "../types/socket";
-import { ModalPresence } from "../components/modals/Modal";
-import { CreateRoomModal } from "../components/modals/CreateRoomModal";
+import { CreateRoom } from "../components/CreateRoom";
 import { WaitingRoom } from "../components/lobby/WaitingRoom";
 import logoUrl from "../assets/Logo.png";
 
@@ -20,12 +19,13 @@ interface LobbyProps {
 export function LobbyPage({ socket, playerId, nickname, onNickname, rooms, state }: LobbyProps) {
   const [name, setName] = useState(nickname);
   const [code, setCode] = useState("");
-  const [createOpen, setCreateOpen] = useState(false);
   const [target, setTarget] = useState<2 | 3 | 4>(2);
   const [isPublic, setIsPublic] = useState(true);
   const navigate = useNavigate();
   useEffect(() => {
-    if (state) void navigate(`/room/${state.roomCode}`);
+    if (state) {
+      void navigate(`/room/${state.roomCode}`);
+    }
   }, [state, navigate]);
   const loggedIn = !!playerId && !!nickname;
   const submitNickname = () => onNickname(name);
@@ -65,15 +65,24 @@ export function LobbyPage({ socket, playerId, nickname, onNickname, rooms, state
       ) : (
         <section className="matchmaking-grid">
           <div className="glass-panel join-panel">
-            <div className="section-kicker">JOIN A TABLE</div>
+            <CreateRoom
+              target={target}
+              setTarget={setTarget}
+              isPublic={isPublic}
+              setIsPublic={setIsPublic}
+              onCreate={() => {
+                socket?.emit("room:create", { numberOfPlayers: target, isPublic });
+              }}
+            />
+            <div className="line"></div>
             <h2>Have a room code?</h2>
-            <p>Enter the four-character code shared by your host.</p>
+            <p>Enter the four-character code to join the room.</p>
             <div className="code-input-row">
               <input
                 aria-label="Room code"
                 value={code}
                 maxLength={4}
-                placeholder="K7Q9"
+                placeholder="F00L"
                 onChange={(event) =>
                   setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))
                 }
@@ -82,27 +91,18 @@ export function LobbyPage({ socket, playerId, nickname, onNickname, rooms, state
                 }
               />
               <button
-                className="button button-primary"
+                className="button-outline button"
                 disabled={code.length !== 4}
                 onClick={() => socket?.emit("room:join", { code })}
               >
                 Join Room <ArrowLeft size={15} className="arrow-right" />
               </button>
             </div>
-            <div className="or-line">
-              <span>OR</span>
-            </div>
-            <button
-              className="button button-outline full-button"
-              onClick={() => setCreateOpen(true)}
-            >
-              <Plus size={16} /> Create a Room
-            </button>
           </div>
           <div className="glass-panel public-rooms">
             <div className="section-heading">
               <div>
-                <div className="section-kicker">OPEN TABLES</div>
+                <div className="section-kicker">JOIN DIRECTLY</div>
                 <h2>Public Rooms</h2>
               </div>
               <span className="live-badge">
@@ -145,22 +145,6 @@ export function LobbyPage({ socket, playerId, nickname, onNickname, rooms, state
           </div>
         </section>
       )}
-
-      <ModalPresence>
-        {createOpen && (
-          <CreateRoomModal
-            target={target}
-            setTarget={setTarget}
-            isPublic={isPublic}
-            setIsPublic={setIsPublic}
-            onClose={() => setCreateOpen(false)}
-            onCreate={() => {
-              socket?.emit("room:create", { numberOfPlayers: target, isPublic });
-              setCreateOpen(false);
-            }}
-          />
-        )}
-      </ModalPresence>
     </main>
   );
 }

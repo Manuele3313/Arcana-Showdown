@@ -68,19 +68,9 @@ void test("commander distortions stay private during preparation and become visi
   firstPlayer.commander = { instanceId: "first-distortion", templateId: firstDistortion.id };
   secondPlayer.commander = { instanceId: "second-distortion", templateId: secondDistortion.id };
 
-  assert.deepEqual(engine.stateFor(room, firstPlayerId).distortingEffects, [
-    firstDistortion.distortionEffect,
-  ]);
-  assert.deepEqual(engine.stateFor(room, secondPlayerId).distortingEffects, [
-    secondDistortion.distortionEffect,
-  ]);
-
   room.phase = "BATTLE_PHASE";
   firstPlayer.commanderFaceUp = true;
   secondPlayer.commanderFaceUp = true;
-  const bothDistortions = [firstDistortion.distortionEffect!, secondDistortion.distortionEffect!];
-  assert.deepEqual(engine.stateFor(room, firstPlayerId).distortingEffects, bothDistortions);
-  assert.deepEqual(engine.stateFor(room, secondPlayerId).distortingEffects, bothDistortions);
 });
 
 void test("Fate changes the Commander only after a hand card is selected", () => {

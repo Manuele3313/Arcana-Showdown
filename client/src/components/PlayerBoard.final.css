@@ -333,12 +333,12 @@
 .player-board-zone-playedMinorArcana > .horizontal-card-stack {
   z-index: 1;
 }
-.single-card-slot .button,
-.single-card-slot .resolve-instant-button {
+.single-card-slot .button {
   z-index: 5;
   flex: 0 0 auto;
   max-width: 100%;
-  padding: 2px 4px;
+  padding: 3px 4px;
+  margin-top: 2px;
   font-size: 10px;
   white-space: nowrap;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { LogOut, Play, Sparkles } from "lucide-react";
+import { LogOut, Play, Sparkles, RefreshCw } from "lucide-react";
 import {
   type CardInstance,
   type CardTemplate,
@@ -371,12 +371,11 @@ export function GamePage({
     effect: string,
     mode?: EffectTargetMode,
   ) => {
-    if (mode === "move-field-card") {
-      onError("Select a Minor Arcana in your Field to move.");
-    } else if (mode === "opponents-field-multi") {
-      onError("Select Minor Arcana from an opponent's Field.");
-    }
     if (beginTargetSelection("minor", cardInstanceId, name, effect, mode)) {
+      console.log(
+        `Resolving Minor Arcana ${name} with id ${cardInstanceId} and effect ${effect} and rank 
+${state.localPlayer.playedMinorArcana} and mode ${mode}`,
+      );
       return;
     }
     emit({
@@ -707,7 +706,7 @@ export function GamePage({
           }
           if (pendingTargetSelection?.mode === "opponents-field-multi") {
             if (isLocal) {
-              onError("Select Minor Arcana from an opponent's Field.");
+              onError("Select Minor Arcana from the Field of the opponents.");
               return;
             }
             setSelectedIds((current) =>
@@ -746,6 +745,7 @@ export function GamePage({
             setFateSelectionOpen(true);
           }}
         >
+          <RefreshCw size={12} />
           Resolve Fate
         </button>
       );

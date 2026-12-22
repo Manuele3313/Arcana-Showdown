@@ -1458,6 +1458,7 @@ export class GameEngine {
         break;
       case "Knight":
         this.resolveKnight(room, player, action);
+        break;
       case "Page":
         this.resolvePage(room, player);
         break;
@@ -1524,7 +1525,7 @@ export class GameEngine {
     }
 
     if (!(action.selectedCardIds ?? []).length) {
-      throw new Error("Select Minor Arcana from the opponents' Field.");
+      throw new Error("You must select at least one Minor Arcana to destroy.");
     }
     this.destroySelectedMinorArcana(room, player, action.selectedCardIds ?? [], 2);
   }

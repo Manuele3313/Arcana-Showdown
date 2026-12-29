@@ -45,6 +45,59 @@ void test("the remaining player wins when the only opponent leaves an in-progres
   assert.equal(remainingState.winnerId, hostId);
 });
 
+void test("the highest-scoring player without a Commander cannot win the Round", () => {
+  const engine = new GameEngine();
+  const highestScoringPlayerId = engine.createSession("no-commander-session-01", "No Commander");
+  const secondHighestPlayerId = engine.createSession("no-commander-session-02", "Second highest");
+  const lowestScoringPlayerId = engine.createSession("no-commander-session-03", "Lowest");
+  const room = engine.createRoom(highestScoringPlayerId, 3, false);
+
+  engine.joinRoom(secondHighestPlayerId, room.code);
+  engine.joinRoom(lowestScoringPlayerId, room.code);
+  engine.setReady(secondHighestPlayerId, true);
+  engine.setReady(lowestScoringPlayerId, true);
+  engine.startMatch(highestScoringPlayerId);
+  for (const playerId of [highestScoringPlayerId, secondHighestPlayerId, lowestScoringPlayerId]) {
+    engine.act(playerId, { type: "mulligan", keep: true });
+  }
+
+  const highestScoringPlayer = room.players.find((player) => player.id === highestScoringPlayerId)!;
+  const secondHighestPlayer = room.players.find((player) => player.id === secondHighestPlayerId)!;
+  const lowestScoringPlayer = room.players.find((player) => player.id === lowestScoringPlayerId)!;
+  const commanderTemplates = Object.values(engine.catalogue.templates).filter(
+    (template) =>
+      template.cardType === "Major Arcana" &&
+      template.isClassic &&
+      !["Death", "Justice", "The Emperor"].includes(template.name),
+  );
+  const secondHighestCommander = commanderTemplates.find((template) => template.number === 10);
+  const lowestCommander = commanderTemplates.find((template) => template.number === 5);
+  assert.ok(secondHighestCommander);
+  assert.ok(lowestCommander);
+
+  secondHighestPlayer.commander = {
+    instanceId: "no-commander-second-highest",
+    templateId: secondHighestCommander.id,
+  };
+  lowestScoringPlayer.commander = {
+    instanceId: "no-commander-lowest",
+    templateId: lowestCommander.id,
+  };
+  highestScoringPlayer.extraRoundPoints = 20;
+
+  room.phase = "BATTLE_PHASE";
+  room.turnOrder = [highestScoringPlayerId, secondHighestPlayerId, lowestScoringPlayerId];
+  room.turnIndex = 0;
+  room.activePlayerId = highestScoringPlayerId;
+
+  for (const playerId of [highestScoringPlayerId, secondHighestPlayerId, lowestScoringPlayerId]) {
+    engine.act(playerId, { type: "end-turn" });
+  }
+
+  assert.equal(room.roundWinnerId, secondHighestPlayerId);
+  engine.shutdown();
+});
+
 void test("commander distortions stay private during preparation and become visible when revealed", () => {
   const engine = new GameEngine();
   const firstPlayerId = engine.createSession("distortion-session-token-01", "First");
@@ -427,7 +480,7 @@ void test("an Instant stays pending through all queued column prompts", () => {
 
   assert.equal(room.prompts.has(playerId), false);
   assert.equal(room.pendingMajorArcanaResolutions.size, 0);
-  assert.equal(player.fieldColumns.Pentacles.length, 4);
+  assert.equal(player.columns.Pentacles.length, 4);
   assert.equal(player.commanderInstantResolved, true);
 });
 
@@ -617,9 +670,9 @@ void test("The Merchant destroys every Pentacle in all players' Fields", () => {
   ];
   const wand = { instanceId: "merchant-wand", templateId: wandTemplate.id };
   player.commander = { instanceId: "merchant-commander", templateId: merchant.id };
-  player.fieldColumns.Pentacles = pentacles.slice(0, 2);
-  opponent.fieldColumns.Pentacles = pentacles.slice(2);
-  opponent.fieldColumns.Wands = [wand];
+  player.columns.Pentacles = pentacles.slice(0, 2);
+  opponent.columns.Pentacles = pentacles.slice(2);
+  opponent.columns.Wands = [wand];
   room.prompts.clear();
   room.phase = "BATTLE_PHASE";
   room.turnOrder = [playerId, opponentId];
@@ -629,9 +682,9 @@ void test("The Merchant destroys every Pentacle in all players' Fields", () => {
   engine.act(playerId, { type: "resolve-instant" });
 
   assert.deepEqual(room.minorDiscard, pentacles);
-  assert.deepEqual(player.fieldColumns.Pentacles, []);
-  assert.deepEqual(opponent.fieldColumns.Pentacles, []);
-  assert.deepEqual(opponent.fieldColumns.Wands, [wand]);
+  assert.deepEqual(player.columns.Pentacles, []);
+  assert.deepEqual(opponent.columns.Pentacles, []);
+  assert.deepEqual(opponent.columns.Wands, [wand]);
   assert.equal(player.extraRoundPoints, 20);
 });
 
@@ -659,7 +712,7 @@ void test("The Shield prevents minor destruction before removing any field cards
   const pentacle = { instanceId: "shielded-pentacle", templateId: pentacleTemplate.id };
   player.commander = { instanceId: "merchant-shield-commander", templateId: merchant.id };
   opponent.commander = { instanceId: "shield-commander", templateId: shield.id };
-  opponent.fieldColumns.Pentacles = [pentacle];
+  opponent.columns.Pentacles = [pentacle];
   room.phase = "BATTLE_PHASE";
   room.turnOrder = [playerId, opponentId];
   room.turnIndex = 0;
@@ -669,7 +722,7 @@ void test("The Shield prevents minor destruction before removing any field cards
     () => engine.act(playerId, { type: "resolve-instant" }),
     /The Shield prevents destroying or purging cards/,
   );
-  assert.deepEqual(opponent.fieldColumns.Pentacles, [pentacle]);
+  assert.deepEqual(opponent.columns.Pentacles, [pentacle]);
   assert.deepEqual(room.minorDiscard, []);
   assert.equal(player.extraRoundPoints, 0);
 });
@@ -694,7 +747,7 @@ void test("The Chariot moves opponents' field cards without discarding them", ()
   )!;
   const pentacle = { instanceId: "chariot-moved-pentacle", templateId: pentacleTemplate.id };
   player.commander = { instanceId: "chariot-commander", templateId: chariot.id };
-  opponent.fieldColumns.Pentacles = [pentacle];
+  opponent.columns.Pentacles = [pentacle];
   room.phase = "BATTLE_PHASE";
   room.turnOrder = [playerId, opponentId];
   room.turnIndex = 0;
@@ -702,8 +755,8 @@ void test("The Chariot moves opponents' field cards without discarding them", ()
 
   engine.act(playerId, { type: "resolve-instant" });
 
-  assert.deepEqual(opponent.fieldColumns.Pentacles, []);
-  assert.deepEqual(player.fieldColumns.Pentacles, [pentacle]);
+  assert.deepEqual(opponent.columns.Pentacles, []);
+  assert.deepEqual(player.columns.Pentacles, [pentacle]);
   assert.deepEqual(room.minorDiscard, []);
 });
 
@@ -1091,7 +1144,7 @@ void test("The Hanged Man destroys selected Field cards and deploys the same num
   player.commander = { instanceId: "hanged-man-commander", templateId: hangedMan.id };
   selected.forEach((card, index) => {
     const suit = minorTemplates[index]!.suit!;
-    player.fieldColumns[suit].push(card);
+    player.columns[suit].push(card);
   });
   room.minorDeck = replacements;
   room.phase = "BATTLE_PHASE";
@@ -1104,7 +1157,7 @@ void test("The Hanged Man destroys selected Field cards and deploys the same num
     selectedCardIds: selected.map((card) => card.instanceId),
   });
 
-  const remainingField = Object.values(player.fieldColumns).flat();
+  const remainingField = Object.values(player.columns).flat();
   assert.equal(remainingField.length, selected.length);
   assert.ok(
     selected.every((card) => !remainingField.some((entry) => entry.instanceId === card.instanceId)),
@@ -1162,7 +1215,7 @@ void test("Envy can turn a face-up Pantheon card down and deploy four Minors", (
   engine.act(playerId, { type: "resolve-instant", targetCardId: pantheonCard.instanceId });
 
   assert.equal(player.pantheon[1]!.faceUp, false);
-  assert.equal(Object.values(player.fieldColumns).flat().length, 4);
+  assert.equal(Object.values(player.columns).flat().length, 4);
   assert.deepEqual(room.minorDeck, []);
 });
 
@@ -1346,8 +1399,8 @@ void test("Gluttony moves every player's Field Minors into its owner's played pi
   const ownCard = { instanceId: "gluttony-own-minor", templateId: minorTemplates[0]!.id };
   const opponentCard = { instanceId: "gluttony-opponent-minor", templateId: minorTemplates[1]!.id };
   player.commander = { instanceId: "gluttony-commander", templateId: gluttony.id };
-  player.fieldColumns[minorTemplates[0]!.suit!].push(ownCard);
-  opponent.fieldColumns[minorTemplates[1]!.suit!].push(opponentCard);
+  player.columns[minorTemplates[0]!.suit!].push(ownCard);
+  opponent.columns[minorTemplates[1]!.suit!].push(opponentCard);
   room.phase = "BATTLE_PHASE";
   room.turnOrder = [playerId, opponentId];
   room.turnIndex = 0;
@@ -1360,7 +1413,7 @@ void test("Gluttony moves every player's Field Minors into its owner's played pi
     [ownCard.instanceId, opponentCard.instanceId].sort(),
   );
   assert.deepEqual(opponent.playedMinorArcana, []);
-  assert.equal(Object.values(opponent.fieldColumns).flat().length, 0);
+  assert.equal(Object.values(opponent.columns).flat().length, 0);
 });
 
 void test("Darkness Instant deploys opponent Wands but leaves its owner's Wands", () => {
@@ -1384,8 +1437,8 @@ void test("Darkness Instant deploys opponent Wands but leaves its owner's Wands"
   const ownWand = { instanceId: "darkness-own-wand", templateId: wand.id };
   const opponentWand = { instanceId: "darkness-opponent-wand", templateId: wand.id };
   player.commander = { instanceId: "darkness-commander", templateId: darkness.id };
-  player.fieldColumns.Wands = [ownWand];
-  opponent.fieldColumns.Wands = [opponentWand];
+  player.columns.Wands = [ownWand];
+  opponent.columns.Wands = [opponentWand];
   room.phase = "BATTLE_PHASE";
   room.turnOrder = [playerId, opponentId];
   room.turnIndex = 0;
@@ -1393,8 +1446,8 @@ void test("Darkness Instant deploys opponent Wands but leaves its owner's Wands"
 
   engine.act(playerId, { type: "resolve-instant" });
 
-  assert.deepEqual(player.fieldColumns.Wands, [ownWand, opponentWand]);
-  assert.deepEqual(opponent.fieldColumns.Wands, []);
+  assert.deepEqual(player.columns.Wands, [ownWand, opponentWand]);
+  assert.deepEqual(opponent.columns.Wands, []);
 });
 
 void test("Mind does not consume a copied Pantheon card when Obelisk blocks it", () => {

@@ -128,8 +128,8 @@ export function GameDialogs({
 
     setPlayerTurnOrderArray(nextOrder);
   };
-  const fieldColumnsCardsFor = (player: { fieldColumns: Record<Suit, CardInstance[]> }) =>
-    SUITS.flatMap((suit) => player.fieldColumns[suit].map((card) => ({ card, suit })));
+  const columnsCardsFor = (player: { columns: Record<Suit, CardInstance[]> }) =>
+    SUITS.flatMap((suit) => player.columns[suit].map((card) => ({ card, suit })));
   const renderTargetCard = (card: CardInstance, onSelect: () => void) => (
     <div className="effect-target-card" key={card.instanceId}>
       <CardSprite
@@ -257,12 +257,12 @@ export function GameDialogs({
                       >
                         <strong>{suit}</strong>
                         <span>
-                          {opponent.fieldColumns[suit].length} card
-                          {opponent.fieldColumns[suit].length === 1 ? "" : "s"}
+                          {opponent.columns[suit].length} card
+                          {opponent.columns[suit].length === 1 ? "" : "s"}
                         </span>
                       </button>
                       <div className="effect-column-cards">
-                        {opponent.fieldColumns[suit].map((card) => (
+                        {opponent.columns[suit].map((card) => (
                           <CardSprite key={card.instanceId} template={template(card)} compact />
                         ))}
                       </div>
@@ -518,22 +518,17 @@ export function GameDialogs({
       case "field":
         return local ? (
           <div className="effect-target-cards">
-            {fieldColumnsCardsFor(local).map(({ card }) =>
+            {columnsCardsFor(local).map(({ card }) =>
               cardOption(card, () => chooseCard(card, { targetCardId: card.instanceId })),
             )}
           </div>
         ) : null;
       case "own-field-multi": {
-        const cards = local ? fieldColumnsCardsFor(local) : [];
+        const cards = local ? columnsCardsFor(local) : [];
         const max = cards.length;
         return (
+          //TODO: Change this with a select-from-field
           <>
-            <p className="modal-intro">
-              {selection.name === "The Hanged Man"
-                ? "Select any number of Minor Arcana in your field to destroy and deploy replacements."
-                : "Select Minor Arcana in your Field to destroy."}
-            </p>
-            //TODO: Change this with a select-from-field
             <div className="effect-target-cards">
               {cards.map(({ card }) =>
                 cardOption(card, () =>
@@ -550,106 +545,13 @@ export function GameDialogs({
             <div className="modal-actions">
               <button type="button" className="button button-primary" onClick={submitSelectedIds}>
                 {selection.name === "The Hanged Man"
-                  ? `Destroy ${selectionCardIds.length} and deploy the same number`
+                  ? `Destroy ${selectionCardIds.length} to deploy ${selectionCardIds.length} card${selectionCardIds.length === 1 ? "" : "s"}`
                   : `Destroy ${selectionCardIds.length} card${selectionCardIds.length === 1 ? "" : "s"}`}
               </button>
             </div>
           </>
         );
       }
-      case "opponents-field-multi": {
-        const cards = opponents.flatMap((opponent) =>
-          fieldColumnsCardsFor(opponent).map(({ card, suit }) => ({
-            card,
-            suit,
-            opponent,
-          })),
-        );
-        return (
-          //TODO: Remove?
-          <>
-            <p className="modal-intro">
-              Select up to two Minor Arcana of your opponents to destroy.
-            </p>
-            <div className="effect-target-groups">
-              {opponents.map((opponent) => {
-                const targetCards = cards.filter((entry) => entry.opponent.id === opponent.id);
-                return (
-                  <section className="effect-target-group" key={opponent.id}>
-                    <h3>{opponent.nickname}</h3>
-                    <div className="effect-target-cards">
-                      {targetCards.map(({ card }) =>
-                        cardOption(card, () =>
-                          setSelectionCardIds((current) =>
-                            current.includes(card.instanceId)
-                              ? current.filter((id) => id !== card.instanceId)
-                              : current.length < 2
-                                ? [...current, card.instanceId]
-                                : current,
-                          ),
-                        ),
-                      )}
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
-            <div className="modal-actions">
-              <button type="button" className="button button-primary" onClick={submitSelectedIds}>
-                Resolve Effect
-                {selectionCardIds.length ? ` · Destroy ${selectionCardIds.length}` : ""}
-              </button>
-            </div>
-          </>
-        );
-      }
-      //TODO: Remove?
-      case "move-field-card":
-        if (!selection.selectedCardId) {
-          return local ? (
-            <>
-              <p className="modal-intro">Choose a Minor Arcana in your Columns to move.</p>
-              <div className="effect-target-cards">
-                {fieldColumnsCardsFor(local).map(({ card }) =>
-                  cardOption(card, () =>
-                    setPendingTargetSelection({
-                      ...selection,
-                      selectedCardId: card.instanceId,
-                    }),
-                  ),
-                )}
-              </div>
-            </>
-          ) : null;
-        }
-        return (
-          <>
-            <p className="modal-intro">Choose a different column for the selected Minor Arcana.</p>
-            <div className="effect-column-options">
-              {SUITS.filter(
-                (suit) =>
-                  !local?.fieldColumns[suit].some(
-                    (card) => card.instanceId === selection.selectedCardId,
-                  ),
-              ).map((suit) => (
-                <button
-                  type="button"
-                  className="effect-column-option effect-column-option-eligible suit-card"
-                  data-suit={suit.toLowerCase()}
-                  key={suit}
-                  onClick={() =>
-                    resolveTargetSelection(selection, {
-                      targetCardId: selection.selectedCardId,
-                      targetColumn: suit,
-                    })
-                  }
-                >
-                  <strong>{suit}</strong>
-                </button>
-              ))}
-            </div>
-          </>
-        );
       case "suit":
         return (
           <div className="effect-choose-suit">
@@ -825,10 +727,10 @@ export function GameDialogs({
           <Modal
             title={
               inspectPile === "major"
-                ? `Major Arcana Discard Pile (${selectedDiscard.length} Cards)`
+                ? `Major Arcana Discard Pile (${selectedDiscard.length} Card${selectedDiscard.length === 1 ? "" : "s"})`
                 : inspectPile === "minor"
-                  ? `Minor Arcana Discard Pile (${selectedDiscard.length} Cards)`
-                  : `Purged Major Arcana (${selectedDiscard.length} Cards)`
+                  ? `Minor Arcana Discard Pile (${selectedDiscard.length} Card${selectedDiscard.length === 1 ? "" : "s"})`
+                  : `Purged Major Arcana (${selectedDiscard.length} Card${selectedDiscard.length === 1 ? "" : "s"})`
             }
             onClose={() => setInspectPile(null)}
             wide

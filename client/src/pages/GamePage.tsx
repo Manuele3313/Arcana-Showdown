@@ -157,7 +157,7 @@ export function GamePage({
     setSelectedIds([]);
     setPromptChoices([]);
     setFateSelectionOpen(false);
-  }, [state?.phase, state?.round, local?.prepStep]);
+  }, [state?.phase, state?.round, local?.preparationPhaseStep]);
   useEffect(() => {
     if (!active || local?.destinySide !== "FATE" || !local.hand.length) {
       setFateSelectionOpen(false);
@@ -499,7 +499,7 @@ ${state.localPlayer.playedMinorArcana} and mode ${mode}`,
     player: GameState["players"][number] | GameState["localPlayer"],
   ): PlayerBoardState => {
     const fieldScore = (suit: Suit) => {
-      const cards = player.fieldColumns[suit];
+      const cards = player.columns[suit];
       const baseScore = cards.reduce(
         (sum, card) => sum + (templates[card.templateId]?.number ?? 0),
         0,
@@ -562,10 +562,10 @@ ${state.localPlayer.playedMinorArcana} and mode ${mode}`,
         }
         return card;
       }),
-      pentacles: player.fieldColumns.Pentacles.map((card) => toBoardCard(card)),
-      cups: player.fieldColumns.Cups.map((card) => toBoardCard(card)),
-      swords: player.fieldColumns.Swords.map((card) => toBoardCard(card)),
-      wands: player.fieldColumns.Wands.map((card) => toBoardCard(card)),
+      pentacles: player.columns.Pentacles.map((card) => toBoardCard(card)),
+      cups: player.columns.Cups.map((card) => toBoardCard(card)),
+      swords: player.columns.Swords.map((card) => toBoardCard(card)),
+      wands: player.columns.Wands.map((card) => toBoardCard(card)),
       pantheon,
       fieldScores: {
         Pentacles: fieldScore("Pentacles"),
@@ -579,7 +579,7 @@ ${state.localPlayer.playedMinorArcana} and mode ${mode}`,
   const fieldSuitForCard = (
     player: GameState["players"][number] | GameState["localPlayer"],
     cardId: string,
-  ) => SUITS.find((suit) => player.fieldColumns[suit].some((card) => card.instanceId === cardId));
+  ) => SUITS.find((suit) => player.columns[suit].some((card) => card.instanceId === cardId));
   const renderBoardCard = (
     card: CardData,
     zone: PlayerBoardZone,
@@ -653,7 +653,6 @@ ${state.localPlayer.playedMinorArcana} and mode ${mode}`,
           <CardSprite
             template={cardTemplate}
             faceDown={faceDown}
-            compact
             onClick={onClick}
             className={
               hasReadyPantheonEffect && !obeliskBlocksPassives ? "pantheon-effect-ready" : ""
@@ -665,7 +664,6 @@ ${state.localPlayer.playedMinorArcana} and mode ${mode}`,
           <CardSprite
             template={cardTemplate}
             faceDown={faceDown}
-            compact
             className={
               hasReadyPassiveEffect && !obeliskBlocksPassives ? "passive-effect-ready" : ""
             }
@@ -799,7 +797,7 @@ ${state.localPlayer.playedMinorArcana} and mode ${mode}`,
       (playerHasCardPassive("The Wounded") && (suit === "Swords" || suit === "Pentacles")) ||
       (state.devilChosenColumn !== null && state.devilChosenColumn !== suit);
 
-    const cards = local?.fieldColumns[suit] ?? [];
+    const cards = local?.columns[suit] ?? [];
 
     return canAct && cards.length > 0 ? (
       <button
@@ -830,7 +828,7 @@ ${state.localPlayer.playedMinorArcana} and mode ${mode}`,
           })
         }
       >
-        Choose column
+        Choose Column
       </button>
     );
   };
@@ -854,24 +852,28 @@ ${state.localPlayer.playedMinorArcana} and mode ${mode}`,
     const renderCard = (card: CardData, zone: PlayerBoardZone, index: number) =>
       renderBoardCard(card, zone, index, opponent.id, false);
     return (
-      <PlayerBoard
+      <div
+        className="player-board-container"
         key={opponent.id}
-        playerName={opponent.nickname}
-        identityLabel="Opponent"
-        state={boardState}
-        isLocal={false}
-        isActive={opponent.id === state.activePlayerId}
-        playerColor={playerColorIndex(opponent.id)}
-        commanderDistortionActive={commanderHasDistortion(
-          opponent.commander,
-          opponent.commanderFaceUp,
-        )}
         style={{ gridArea: opponentGridAreas[index] }}
-        renderCard={renderCard}
-        renderFieldAction={(suit) => effectFieldAction(opponent.id, suit)}
-        onInspectPantheon={() => setInspectOpponentPantheon(opponent.id)}
-        pantheonTarget={state.pantheonTarget}
-      />
+      >
+        <PlayerBoard
+          playerName={opponent.nickname}
+          identityLabel="Opponent"
+          state={boardState}
+          isLocal={false}
+          isActive={opponent.id === state.activePlayerId}
+          playerColor={playerColorIndex(opponent.id)}
+          commanderDistortionActive={commanderHasDistortion(
+            opponent.commander,
+            opponent.commanderFaceUp,
+          )}
+          renderCard={renderCard}
+          renderFieldAction={(suit) => effectFieldAction(opponent.id, suit)}
+          onInspectPantheon={() => setInspectOpponentPantheon(opponent.id)}
+          pantheonTarget={state.pantheonTarget}
+        />
+      </div>
     );
   };
 
@@ -1023,7 +1025,7 @@ ${state.localPlayer.playedMinorArcana} and mode ${mode}`,
         onLeave={onLeave}
       />
       {state.pendingPrompt?.type === "column" && (
-        <div className="sr-only">Choose the destination column above.</div>
+        <div className="sr-only">Choose the destination Column above.</div>
       )}
     </main>
   );

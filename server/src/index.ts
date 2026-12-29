@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +16,6 @@ const isProduction = process.env.NODE_ENV === "production";
 const port = Number(process.env.PORT ?? 3001);
 const clientDistDir = resolve(__dirname, "../../client/dist");
 const clientIndexPath = join(clientDistDir, "index.html");
-const shouldServeClient = process.env.SERVE_CLIENT !== "false" && existsSync(clientIndexPath);
 const configuredOrigins = process.env.CLIENT_ORIGIN?.split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
@@ -67,30 +65,29 @@ app.get("/health", (_request, response) => {
   });
 });
 
-if (shouldServeClient) {
-  app.use(
-    "/assets",
-    express.static(join(clientDistDir, "assets"), {
-      maxAge: "1y",
-      immutable: true,
-    }),
-  );
-  app.use("/assets", (_request, response) => response.status(404).end());
-  app.use(
-    express.static(clientDistDir, {
-      index: false,
-      maxAge: "1h",
-    }),
-  );
-  app.get("/{*splat}", (request, response, next) => {
-    if (request.path === "/health" || request.path.startsWith("/socket.io")) {
-      next();
-      return;
-    }
-    response.setHeader("Cache-Control", "no-cache");
-    response.sendFile(clientIndexPath);
-  });
-}
+// TODO: Add Routes
+app.use(
+  "/assets",
+  express.static(join(clientDistDir, "assets"), {
+    maxAge: "1y",
+    immutable: true,
+  }),
+);
+app.use("/assets", (_request, response) => response.status(404).end());
+app.use(
+  express.static(clientDistDir, {
+    index: false,
+    maxAge: "1h",
+  }),
+);
+app.get("/{*splat}", (request, response, next) => {
+  if (request.path === "/health" || request.path.startsWith("/socket.io")) {
+    next();
+    return;
+  }
+  response.setHeader("Cache-Control", "no-cache");
+  response.sendFile(clientIndexPath);
+});
 
 function broadcastRoomListIfChanged(): void {
   const rooms = engine.listPublicRooms();
@@ -278,8 +275,7 @@ httpServer.listen(port, () => {
   log("info", "server.listening", {
     port,
     isProduction,
-    servingClient: shouldServeClient,
-    clientDistDir: shouldServeClient ? clientDistDir : null,
+    clientDistDir: clientDistDir ? clientDistDir : null,
   });
 });
 

@@ -50,13 +50,13 @@ export function GameTable({
         <div className="effect-selection-toast" role="status">
           <strong>
             {pendingTargetSelection?.mode === "wands-field"
-              ? "Choose a Minor Arcana in your Field."
+              ? "Select a Minor Arcana in your Field."
               : pendingTargetSelection?.mode === "columns"
-                ? "Choose an opponent's column."
+                ? "Choose an opponent's Column."
                 : pendingTargetSelection?.mode === "move-field-card"
                   ? pendingTargetSelection.selectedCardId
-                    ? "Choose a destination column."
-                    : "Choose a Minor Arcana in your Field."
+                    ? "Choose a destination Column."
+                    : "Select a Minor Arcana in your Field."
                   : "Choose up to two Minor Arcana from opponents' Fields."}
           </strong>
           {pendingTargetSelection?.mode === "opponents-field-multi" && (
@@ -84,27 +84,28 @@ export function GameTable({
       >
         {opponentBoards}
         {localBoard && local && (
-          <PlayerBoard
-            playerName={local.nickname}
-            identityLabel={
-              active
-                ? "Your Battle turn"
-                : state.phase === "PREPARATION_PHASE"
-                  ? local.prepStep
-                  : "Waiting for your turn"
-            }
-            state={localBoard}
-            isLocal
-            isActive={active}
-            playerColor={playerColorIndex(local.id)}
-            commanderDistortionActive={commanderHasDistortion(local.commander, true)}
-            style={{ gridArea: localGridArea }}
-            renderCard={localRenderCard}
-            renderZoneAction={localRenderZoneAction}
-            renderFieldAction={localRenderFieldAction}
-            onInspectPantheon={onInspectPantheon}
-            pantheonTarget={state.pantheonTarget}
-          />
+          <div className="player-board-container" style={{ gridArea: localGridArea }}>
+            <PlayerBoard
+              playerName={local.nickname}
+              identityLabel={
+                active
+                  ? "Your Battle turn"
+                  : state.phase === "PREPARATION_PHASE"
+                    ? local.preparationPhaseStep
+                    : "Waiting for your turn"
+              }
+              state={localBoard}
+              isLocal
+              isActive={active}
+              playerColor={playerColorIndex(local.id)}
+              commanderDistortionActive={commanderHasDistortion(local.commander, true)}
+              renderCard={localRenderCard}
+              renderZoneAction={localRenderZoneAction}
+              renderFieldAction={localRenderFieldAction}
+              onInspectPantheon={onInspectPantheon}
+              pantheonTarget={state.pantheonTarget}
+            />
+          </div>
         )}
         <div className="turn-ribbon">
           <div className="turn-round-badge">Round {state.round}</div>
@@ -120,6 +121,7 @@ export function GameTable({
                 >
                   {index + 1}.{" "}
                   {state.players.find((player) => player.id === id)?.nickname ?? "Player"}
+                  {id === local?.id ? " (you)" : ""}
                 </span>
               ))
             ) : (

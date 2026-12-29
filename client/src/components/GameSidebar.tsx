@@ -49,12 +49,6 @@ export function GameSidebar({
             .reverse()
             .map((entry) => (
               <div key={entry.id} className={`log-entry log-${entry.kind}`}>
-                <span className="log-time">
-                  {new Date(entry.at).toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </span>
                 <p>{entry.message}</p>
               </div>
             ))}
@@ -64,7 +58,7 @@ export function GameSidebar({
           <div className="chat-messages" ref={chatMessagesRef}>
             {state.chat.map((message) => (
               <div
-                className={`chat-message player-color-${playerColorIndex(message.playerId)} ${message.playerId === playerId ? "chat-own" : ""}`}
+                className={`chat-message player-color-${playerColorIndex(message.playerId)}`}
                 key={message.id}
               >
                 <b>{message.nickname}</b>
@@ -82,7 +76,9 @@ export function GameSidebar({
             className="chat-form"
             onSubmit={(event) => {
               event.preventDefault();
-              if (chatText.trim()) socket?.emit("chat:send", { text: chatText });
+              if (chatText.trim()) {
+                socket?.emit("chat:send", { text: chatText });
+              }
               onChatTextChange("");
             }}
           >

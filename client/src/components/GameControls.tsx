@@ -1,5 +1,15 @@
 import type { Dispatch, ReactNode, SetStateAction } from "react";
-import { ArrowRight, Crown, DoorOpen, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpenText,
+  ChessKing,
+  Crown,
+  DoorOpen,
+  ShieldX,
+  Sparkles,
+  Trophy,
+  User,
+} from "lucide-react";
 import type { CardInstance, CardTemplate, GameAction, GameState } from "@arcana-showdown/shared";
 import { CardSprite } from "./CardSprite";
 import type { EffectSource, EffectTargetMode } from "../types/effects";
@@ -139,10 +149,25 @@ export function GameControls({
                       : cardTemplate.rank === "Sigil" && cardTemplate.suit === "Wands"
                         ? "wands-field"
                         : undefined;
+                const suitClass = cardTemplate.suit
+                  ? `button-${cardTemplate.suit.toLowerCase()}`
+                  : "";
+                const icon =
+                  cardTemplate.rank === "King" ? (
+                    <Crown size={14} />
+                  ) : cardTemplate.rank === "Queen" ? (
+                    <ChessKing size={14} />
+                  ) : cardTemplate.rank === "Knight" ? (
+                    <ShieldX size={14} />
+                  ) : cardTemplate.rank === "Page" ? (
+                    <BookOpenText size={14} />
+                  ) : (
+                    <Sparkles size={14} />
+                  );
                 return (
                   <button
                     key={entry.card.instanceId}
-                    className="button button-small button-outline"
+                    className={`button button-small button-outline ${suitClass}`}
                     onClick={() =>
                       beginMinorArcanaResolution(
                         entry.card.instanceId,
@@ -152,35 +177,36 @@ export function GameControls({
                       )
                     }
                   >
-                    <Sparkles size={13} /> Resolve {cardTemplate.name} Effect
+                    {icon} Resolve {cardTemplate.name} Effect
                   </button>
                 );
               })}
+              {canAct &&
+                (local?.pantheon.some(
+                  (entry) =>
+                    entry.faceUp && templates[entry.card.templateId]?.name === "The Hanged Man",
+                ) ||
+                  local?.passiveUntilRoundEnd.some((effect) =>
+                    effect.startsWith("The Hanged Man:"),
+                  )) && (
+                  <button
+                    className="button button-small button-outline"
+                    disabled={obeliskBlocksPassives}
+                    onClick={() =>
+                      beginTargetSelection(
+                        "resolve-passive",
+                        "",
+                        "The Hanged Man",
+                        "Destroy Minor Arcana in your field: gain 2 points for any card destroyed this way.",
+                      )
+                    }
+                  >
+                    <User size={14} />
+                    Resolve The Hanged Man
+                  </button>
+                )}
             </div>
           )}
-          {canAct &&
-            (local?.pantheon.some(
-              (entry) =>
-                entry.faceUp && templates[entry.card.templateId]?.name === "The Hanged Man",
-            ) ||
-              local?.passiveUntilRoundEnd.some((effect) =>
-                effect.startsWith("The Hanged Man:"),
-              )) && (
-              <button
-                className="tiny-action"
-                disabled={obeliskBlocksPassives}
-                onClick={() =>
-                  beginTargetSelection(
-                    "resolve-passive",
-                    "",
-                    "The Hanged Man",
-                    "Destroy Minor Arcana in your Field to gain 2 points for each.",
-                  )
-                }
-              >
-                Hanged Man · Choose cards to destroy
-              </button>
-            )}
           {fatePrompt && (
             <div className="hand-banner">
               <div>
@@ -238,7 +264,7 @@ export function GameControls({
               </div>
             </div>
           )}
-          {state.phase === "MULLIGAN" && !local?.mulliganDone && (
+          {state.phase === "MULLIGAN" && !local?.mulliganChoiceDone && (
             <div className="hand-banner">
               <div>
                 <b>One chance to redraw</b>
@@ -260,12 +286,12 @@ export function GameControls({
               </div>
             </div>
           )}
-          {state.phase === "PREPARATION_PHASE" && local?.prepStep === "doom" && (
+          {state.phase === "PREPARATION_PHASE" && local?.preparationPhaseStep === "doom" && (
             <div className="hand-banner hand-banner-doom">
               <div>
                 <b>Resolve Doom?</b>
                 <span>
-                  Resolving Doom flips Destiny to Fate and skips your Minor Arcana deployment.
+                  Resolving the Doom card flips it to Fate and skips your Minor Arcana deployment.
                 </span>
               </div>
               <div>
@@ -284,9 +310,17 @@ export function GameControls({
               </div>
             </div>
           )}
+          {state.phase === "MULLIGAN" && local?.mulliganChoiceDone === true && (
+            <div className="hand-banner">
+              <div>
+                <b>Waiting for the other Players</b>
+                <span>Wait for the other players to choose to mulligan their hand.</span>
+              </div>
+            </div>
+          )}
           {state.phase === "PREPARATION_PHASE" &&
             state.preparationPhaseProgress === "commander" &&
-            local?.prepStep === "commander" && (
+            local?.preparationPhaseStep === "commander" && (
               <div className="hand-banner">
                 <div>
                   <b>Choose your Commander</b>
@@ -324,6 +358,17 @@ export function GameControls({
                 </div>
               </div>
             )}
+          {state.phase === "PREPARATION_PHASE" &&
+            (local?.preparationPhaseStep === "commander" ||
+              local?.preparationPhaseStep === "deploy") &&
+            state.preparationPhaseProgress === "deploy" && (
+              <div className="hand-banner hand-banner-doom">
+                <div>
+                  <b>Waiting for the other Players</b>
+                  <span>Wait for the other players to choose to resolve their Doom card.</span>
+                </div>
+              </div>
+            )}
           {state.phase === "END_PHASE" && (
             <div className="hand-banner">
               <div>
@@ -334,7 +379,7 @@ export function GameControls({
           )}
           {state.phase === "GAME_OVER" && (
             <div className="hand-banner game-winner">
-              <Crown size={22} aria-hidden="true" />
+              <Trophy size={22} aria-hidden="true" />
               <div>
                 <b>
                   {state.players.find((player) => player.id === state.winnerId)?.nickname ??

@@ -11,3 +11,123 @@
   margin: 0;
   box-sizing: border-box;
 }
+.game-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(90px, 0.155fr);
+}
+.player-action-panel {
+  display: flex;
+  flex: 0 0 clamp(112px, 14vw, 168px);
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+}
+.player-action-target {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.player-action-target > span {
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.player-action-target select {
+  width: 100%;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--color-d4af3740);
+  border-radius: 5px;
+  background: var(--obsidian);
+  color: var(--light-gold);
+  font: inherit;
+  font-size: 11px;
+}
+.player-action-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 5px;
+  border: 1px solid var(--color-d4af3788);
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--color-d4af3733), var(--color-d4af3710));
+  color: var(--light-gold);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    box-shadow 0.16s ease;
+}
+.player-action-connected {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 5px;
+  border: 1px solid var(--color-d4af3788);
+  border-radius: 6px;
+  color: var(--light-gold);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: #cfc49a;
+  cursor: default;
+}
+.player-action-control:not(.player-action-connected):not(:disabled):hover {
+  background: #d4af374d;
+  box-shadow: 0 0 12px var(--color-d4af3733);
+}
+.player-action-end-turn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+  .game-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(44px, 0.12fr);
+  }
+  .player-action-panel {
+    flex-basis: 88px;
+    gap: 5px;
+    padding: 4px;
+  }
+  .player-action-target > span {
+    font-size: 7px;
+  }
+  .player-action-target select {
+    padding: 4px 2px;
+    font-size: 7px;
+  }
+  .player-action-control {
+    gap: 2px;
+    padding: 5px 2px;
+    font-size: 8px;
+  }
+  .player-action-control svg {
+    width: 11px;
+    height: 11px;
+  }
+}
+@media (max-width: 480px) {
+  .player-action-panel {
+    flex-basis: 72px;
+    padding: 3px;
+  }
+  .player-action-target select {
+    font-size: 6px;
+  }
+  .player-action-control {
+    font-size: 7px;
+  }
+}

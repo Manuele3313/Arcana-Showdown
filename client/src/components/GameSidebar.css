@@ -1,28 +1,151 @@
-@media (max-width: 899px) {
-  .opponent-board {
-    min-width: 1020px;
+@media (max-width: 1500px) {
+  .game-sidebar {
+    display: none !important;
   }
-  .local-board {
-    min-width: 1020px;
-  }
-  .hand-play-area {
-    grid-template-columns: 315px minmax(0, 1fr);
+  .game-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0;
+    padding: 0;
   }
 }
-
-@media (max-width: 760px) {
-  .game-table {
-    height: auto;
-    max-height: none;
-    overflow: visible;
-  }
-  .opponent-mats {
-    flex: 0 0 auto;
-  }
-  .opponent-board {
-    flex: 0 0 265px;
-  }
-  .local-board {
-    flex: 0 0 auto;
-  }
+.game-sidebar {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 1px;
+}
+.sidebar-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--color-ffffff14);
+}
+.sidebar-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 12px 5px;
+  background: transparent;
+  color: #8e98ac;
+  font-size: 9px;
+}
+.sidebar-tabs button.sidebar-tab-active {
+  color: #e2d38e;
+  border-bottom-color: var(--gold);
+}
+.chat-count {
+  min-width: 16px;
+  border-radius: 12px;
+  padding: 2px 4px;
+  color: #d8c571;
+  background: var(--color-d4af3717);
+  font-size: 7px;
+}
+.log-feed,
+.chat-panel {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.log-feed {
+  padding: 8px 10px;
+}
+.log-entry {
+  position: relative;
+  padding: 7px 2px 7px 9px;
+  border-bottom: 1px solid var(--color-ffffff0b);
+  border-left: 1px solid var(--color-ffffff16);
+}
+.log-entry::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: 11px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #92804c;
+}
+.log-entry p {
+  margin: 3px 0 0;
+  color: #b9c0cd;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.log-system::before {
+  background: #7191c5;
+}
+.log-round::before {
+  background: #f0d06e;
+  box-shadow: 0 0 8px #f0d06e88;
+}
+.log-round p {
+  color: #f0dd9f;
+}
+.log-effect::before {
+  background: #be80d1;
+}
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+}
+.chat-messages {
+  flex: 1;
+  overflow: auto;
+  padding: 9px;
+}
+.chat-message {
+  margin-bottom: 10px;
+  padding: 2px;
+  border: 1px solid var(--color-ffffff0b);
+  border-radius: 7px;
+  background: var(--color-ffffff05);
+}
+.chat-message b {
+  color: #d9c577;
+  font-size: 11px;
+}
+.chat-message p {
+  color: #d3d6dc;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.chat-message small {
+  display: block;
+  text-align: right;
+  color: #778198;
+  font-size: 10px;
+}
+.chat-message.player-color-1 b {
+  color: var(--player-blue);
+}
+.chat-message.player-color-2 b {
+  color: var(--player-red);
+}
+.chat-message.player-color-3 b {
+  color: var(--player-green);
+}
+.chat-message.player-color-4 b {
+  color: var(--player-purple);
+}
+.chat-form {
+  display: flex;
+  gap: 5px;
+  padding: 8px;
+  border-top: 1px solid #ffffff13;
+}
+.chat-form input {
+  padding: 8px;
+  font-size: 9px;
+}
+.chat-form button {
+  width: 34px;
+  border: 1px solid var(--color-d4af3740);
+  border-radius: 7px;
+  background: var(--color-d4af3712);
+  color: #dfca78;
 }

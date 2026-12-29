@@ -206,11 +206,11 @@
   align-items: baseline;
   gap: 8px;
   padding: 3px 14px;
-  border: 1px solid #e7c75c99;
+  border: 1px solid var(--dark-gold);
   border-radius: 7px;
-  background: linear-gradient(100deg, #d4af3726, #d4af3708);
-  box-shadow: 0 0 13px #d4af3729;
-  color: #f5dc83;
+  background: linear-gradient(100deg, var(--color-d4af3726), var(--color-d4af3708));
+  box-shadow: 0 0 13px var(--color-d4af3729);
+  color: var(--light-gold);
 }
 .local-round-score > span {
   font-size: 8px;
@@ -218,11 +218,11 @@
   letter-spacing: 0.12em;
 }
 .local-round-score > strong {
-  color: #fff0ad;
+  color: var(--light-gold);
   font:
     700 23px/1 Cinzel,
     serif;
-  text-shadow: 0 0 12px #e2c24f66;
+  text-shadow: 0 0 12px var(--color-e2c24f66);
 }
 .command-hub,
 .field-section,
@@ -238,9 +238,9 @@
   width: 100%;
   min-width: 0;
   min-height: 0;
-  border: 1px solid #d4af3725;
+  border: 1px solid var(--color-d4af3725);
   border-radius: 6px;
-  background: linear-gradient(180deg, #17244988, #0a1225a6);
+  background: linear-gradient(180deg, var(--color-17244988), var(--midnight));
   overflow: hidden;
 }
 .command-hub > .destiny-block {
@@ -300,39 +300,6 @@
 .local-board .destiny-block > .button {
   display: none;
 }
-.local-board .pantheon-cards {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  min-height: 0;
-  max-height: 100%;
-  gap: 0;
-  overflow: hidden;
-}
-.local-board .pantheon-card {
-  flex: 0 0 auto;
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
-  width: 100%;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-}
-.local-board .pantheon-card + .pantheon-card {
-  margin-top: calc(26px - min(113px, 100%) * 176 / 113);
-}
-.local-board .pantheon-card > .card-sprite {
-  width: min(113px, 100%);
-  height: auto;
-  aspect-ratio: 113 / 176;
-  flex: 0 1 auto;
-}
-.local-board .pantheon-card > small,
-.local-board .pantheon-card > .tiny-action {
-  display: none;
-}
 .local-board .field-section > .zone-title {
   grid-column: 1 / 5;
   grid-row: 2;
@@ -387,87 +354,6 @@
 }
 .local-board .played-card > div:last-child {
   display: none;
-}
-.local-board > .hand-section {
-  grid-column: 1 / -1;
-  grid-row: 4;
-  width: 100%;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  overflow: hidden;
-}
-.hand-section > .zone-title {
-  height: 13px;
-  margin: 0;
-  font-size: 7px;
-}
-.hand-play-area {
-  display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(0, 2.4fr);
-  align-items: center;
-  gap: 5px;
-  width: 100%;
-  height: calc(100% - 13px);
-  min-height: 0;
-}
-.hand-play-area .hud-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
-  gap: 3px;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-.hand-play-area .hud-stat-pill {
-  min-width: 0;
-  width: 100%;
-  height: auto;
-  min-height: 24px;
-  grid-template-columns: 15px auto;
-  padding: 2px 4px;
-}
-.hand-play-area .hud-stat-pill small {
-  font-size: 6px;
-}
-.hand-play-area .hud-stat-pill b {
-  font-size: 8px;
-}
-.hand-play-area .hand-cards {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  padding: 0;
-  overflow: hidden;
-}
-.hand-play-area .hand-card-wrap {
-  position: relative;
-  flex: 1 1 0;
-  width: auto;
-  max-width: 113px;
-  min-width: 0;
-  margin: 0;
-  align-items: center;
-  transform: none;
-  transition: transform 0.16s ease;
-}
-.hand-play-area .hand-card-wrap:hover,
-.hand-play-area .hand-card-wrap:focus-within,
-.hand-play-area .hand-card-wrap:has(.card-selected) {
-  z-index: 5;
-  transform: translateY(-5px);
-}
-.hand-play-area .hand-card-wrap > .card-sprite {
-  width: 100%;
-  height: auto;
-  max-height: 100%;
-  aspect-ratio: 113 / 176;
-  flex: 0 1 auto;
 }
 .local-board .target-controls {
   min-width: 0;

@@ -51,13 +51,13 @@ export interface PlayerState {
   commanderInstantResolved: boolean;
   destinySide: DestinySide;
   pantheon: PantheonCard[];
-  fieldColumns: Record<Suit, CardInstance[]>;
+  columns: Record<Suit, CardInstance[]>;
   playedMinorArcana: playedMinorArcana[];
   resolvedKingsCount: number;
   extraRoundPoints: number;
   columnsPlayed: Suit[];
   resolvedDoom: boolean;
-  mulliganDone: boolean;
+  mulliganChoiceDone: boolean;
   turnEnded: boolean;
   turnOrderIndex: number | null;
   passiveUntilRoundEnd: string[];
@@ -119,8 +119,8 @@ export interface GameState {
   localPlayer: Omit<PlayerState, "connected" | "ready"> & {
     connected?: boolean;
     ready?: boolean;
-    prepStep: "doom" | "deploy" | "commander" | "done";
-    prepDeployRemaining: number;
+    preparationPhaseStep: "doom" | "deploy" | "commander" | "done";
+    remainingCardsToDeployInPreparationPhase: number;
     roundScore: number;
   };
   majorDeckCount: number;
@@ -215,7 +215,6 @@ export type GameAction =
       selectedCardIds?: string[];
       cardInstanceId?: string;
     }
-  // TODO: Remove "prompt-response"?
   | { type: "prompt-response"; promptId: string; value: string | string[] };
 
 export interface ServerToClientEvents {

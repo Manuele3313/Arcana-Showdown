@@ -1,0 +1,41 @@
+@container player-board (max-width: 900px) {
+  .player-board {
+    grid-template-columns: 0.5fr repeat(6, minmax(0, 1fr)) 0.5fr;
+    gap: 0px;
+    border-radius: 2px;
+  }
+  .player-board-zone-destiny {
+    padding-top: 0;
+  }
+  .player-board-zone-destiny .single-card-slot > .card-sprite {
+    width: 75px;
+  }
+  .vertical-card-stack-item {
+    width: 80px;
+  }
+  .horizontal-card-stack-item:not(:first-child) {
+    margin-left: -15% !important;
+  }
+  .vertical-card-stack-item:not(:first-child) {
+    margin-top: -85% !important;
+  }
+  .player-board-zone-pantheon .vertical-card-stack-item:not(:first-child) {
+    margin-top: -25%;
+  }
+  .player-board-zone-pantheon .vertical-card-stack-item {
+    width: 90px;
+  }
+  .player-board .play-column-button {
+    width: min(100%, 80px);
+    margin-bottom: 5px;
+  }
+  .player-board-zone-playedMinorArcana > .player-board-zone-title {
+    font-size: 0.6rem;
+  }
+  .player-board-zone-commander .board-empty-card {
+    width: min(92%, 70px);
+  }
+  .player-board-zone-pantheon .pantheon-zone-title {
+    font-size: 0.6rem;
+  }
+}

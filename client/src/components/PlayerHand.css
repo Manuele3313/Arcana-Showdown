@@ -1,0 +1,190 @@
+.player-control-menu .hand-section {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  padding-top: 7px;
+}
+.player-control-menu .hand-section > .zone-title {
+  display: flex;
+  flex: 0 0 16px;
+  justify-content: space-between;
+  align-items: center;
+  height: 16px;
+  margin: 0;
+  padding: 0 2px;
+  font-size: 8px;
+}
+.player-control-menu .hand-play-area,
+.player-control-menu .hand-cards {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  justify-content: center;
+}
+.player-control-menu .hand-cards {
+  align-items: flex-end;
+  gap: 0;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding: 30px 0 0;
+}
+.player-control-menu .hand-cards .card-face {
+  border: 0;
+}
+.player-control-menu .hand-card-wrap {
+  position: relative;
+  display: flex;
+  flex: 0 0 150px;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 150px;
+  margin: 0 0 0 -35px;
+  transform: none;
+  transition: transform 0.16s ease;
+}
+.player-control-menu .hand-card-wrap:first-child {
+  margin-left: 0;
+}
+.player-control-menu .hand-card-wrap > .card-sprite {
+  width: 150px;
+  height: auto;
+  max-height: none;
+  flex: 0 0 auto;
+  aspect-ratio: 113 / 176;
+}
+.player-control-menu .hand-card-wrap:hover,
+.player-control-menu .hand-card-wrap:focus-within,
+.player-control-menu .hand-card-wrap:has(.card-selected) {
+  z-index: 5;
+  transform: translateY(-5px);
+}
+.player-control-menu .hand-card-wrap > .button {
+  top: 24px;
+}
+.hand-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  border: 1px solid var(--bronze-low-opacity);
+  border-radius: 8px;
+  margin-bottom: 4px;
+  background: #ffc40010;
+}
+.hand-banner > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hand-banner b {
+  color: #ead793;
+  font:
+    600 14px Cinzel,
+    serif;
+}
+.hand-banner span {
+  color: #a8afbe;
+  font-size: 12px;
+}
+.hand-banner > div:last-child {
+  display: flex;
+  gap: 6px;
+}
+.hand-banner-doom {
+  border-color: #a1516366;
+  background: #6a1a2818;
+}
+.hand-banner-doom b {
+  color: #ebb0b8;
+}
+.hand-banner-doom span {
+  color: #c7b0b6;
+}
+.hand-banner-doom .button-primary {
+  color: #fff0f2;
+  background: linear-gradient(135deg, #bd4e62, #852a3b);
+  border-color: #d8697e55;
+  box-shadow: 0 5px 20px rgba(189, 78, 98, 0.3);
+}
+.hand-banner-doom .button-primary:hover:not(:disabled) {
+  filter: brightness(1.1);
+  box-shadow: 0 7px 24px rgba(189, 78, 98, 0.45);
+}
+.hand-banner-doom .button-secondary {
+  border-color: #a1516355;
+  background: #a1516318;
+  color: #ebb5be;
+}
+.hand-banner-doom .button-secondary:hover:not(:disabled) {
+  background: #a151632e;
+  border-color: #b8546699;
+  color: #f7d5dc;
+}
+.hand-banner.game-winner {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--gold);
+}
+.hand-banner.game-winner > div {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+@media (max-width: 1050px) {
+  .player-control-menu .hand-card-wrap {
+    flex-basis: 124px;
+    width: 124px;
+    margin-left: -38px;
+  }
+  .player-control-menu .hand-card-wrap > .card-sprite {
+    width: 124px;
+  }
+}
+
+@media (max-width: 760px) {
+  .player-control-menu .hand-section {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .player-control-menu .hand-card-wrap {
+    flex-basis: 108px;
+    width: 108px;
+    margin-left: -32px;
+  }
+  .player-control-menu .hand-card-wrap:first-child {
+    margin-left: 0;
+  }
+  .player-control-menu .hand-card-wrap > .card-sprite {
+    width: 108px;
+  }
+}
+
+@media (max-width: 480px) {
+  .player-control-menu .hand-card-wrap {
+    flex-basis: 92px;
+    width: 92px;
+    margin-left: -28px;
+  }
+  .player-control-menu .hand-card-wrap:first-child {
+    margin-left: 0;
+  }
+  .player-control-menu .hand-card-wrap > .card-sprite {
+    width: 92px;
+  }
+  .player-control-menu .hand-section > .zone-title {
+    font-size: 7px;
+  }
+}

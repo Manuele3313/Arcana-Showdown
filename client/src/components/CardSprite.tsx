@@ -7,6 +7,7 @@ interface CardSpriteProps {
   template?: CardTemplate;
   faceDown?: boolean;
   backType?: "major" | "minor";
+  // Is used to make the Fate/Doom cards smaller.
   compact?: boolean;
   selected?: boolean;
   onClick?: () => void;

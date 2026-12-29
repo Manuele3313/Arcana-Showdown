@@ -58,7 +58,7 @@ export function HorizontalCardStack({ cards, zone, renderCard, renderAction }: C
           key={`${card.id}-${index}`}
           style={{
             zIndex: index + 1,
-            marginRight: `${cards.length <= 6 ? -6 : cards.length <= 9 ? -9 : cards.length >= 9 ? -12 : -10}%`,
+            marginRight: `${cards.length <= 6 ? -6 : cards.length <= 9 ? -9 : cards.length >= 9 ? -12 : cards.length >= 12 ? -20 : -10}%`,
           }}
         >
           {renderCard(card, zone, index)}
@@ -84,7 +84,6 @@ export function PlayerBoard({
   isActive,
   playerColor,
   commanderDistortionActive = false,
-  style,
   renderCard,
   renderZoneAction,
   renderFieldAction,
@@ -129,7 +128,6 @@ export function PlayerBoard({
   return (
     <section
       className={`player-board player-color-${playerColor} ${isLocal ? "local-board" : "opponent-board"} ${isActive ? "player-board-active" : ""}`}
-      style={style}
       aria-label={`${playerName}'s board`}
     >
       <header className="player-board-identity">

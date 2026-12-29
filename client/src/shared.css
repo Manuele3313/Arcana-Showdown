@@ -1,31 +1,74 @@
 :root {
-  color: #e8e4d8;
-  background: #060b19;
+  background: var(--obsidian);
   font-family: Inter, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   font-optical-sizing: auto;
   font-weight: 400;
-  --obsidian: #060b19;
-  --midnight: #0a1128;
-  --panel: rgba(17, 29, 64, 0.8);
+
+  --obsidian: #091024;
+  --midnight: #060f2a;
   --gold: #d4af37;
-  --champagne: #f3e5ab;
+  --light-gold: #f3e5ab;
+  --dark-gold: #a99854;
   --bronze: #8a6d2f;
+  --bronze-low-opacity: #ffc40042;
   --muted: #9aa1b3;
   --line: rgba(212, 175, 55, 0.2);
+
   --player-blue: #267dff;
   --player-red: #c03e40;
   --player-green: #29cd52;
   --player-purple: #9445ee;
-  --player-blue-darker: #0d3b7c;
-  --player-red-darker: #4a1f25;
-  --player-green-darker: #1b4c27;
-  --player-purple-darker: #311b49;
-  --suit-sword: #215e9f;
-  --suit-pentacles: #c39b24;
-  --suit-wands: #895b0d;
-  --suit-cups: #176938;
+  --player-blue-dark: #0d3b7c;
+  --player-red-dark: #4a1f25;
+  --player-green-dark: #1b4c27;
+  --player-purple-dark: #311b49;
+
+  --suit-swords: #296bcf;
+  --suit-pentacles: #dab032;
+  --suit-wands: #bb6c18;
+  --suit-cups: #33bb50;
+
+  --green-connected: #55c792;
+  --error-border: #e27e7e73;
+  --error-background: #381b29f2;
+  --error-text-color: #ffd2d2;
+
+  --color-d4af3708: #ffc40008;
+  --color-ffffff0b: #ffffff0b;
+  --color-ffffff0c: #ffffff0c;
+  --color-d4af3710: #d4af3710;
+  --color-ffffff12: #ffffff12;
+  --color-d4af3712: #d4af3712;
+  --color-ffffff14: #ffffff14;
+  --color-d4af3716: #d4af3716;
+  --color-ffffff16: #ffffff16;
+  --color-d4af3717: #d4af3717;
+  --color-d4af3718: #d4af3718;
+  --color-d4af3720: #d4af3720;
+  --color-d4af3722: #d4af3722;
+  --color-d4af3725: #d4af3725;
+  --color-d4af3726: #d4af3726;
+  --color-d4af3727: #d4af3727;
+  --color-d4af3728: #d4af3728;
+  --color-d4af3729: #d4af3729;
+  --color-d4af3733: #d4af3733;
+  --color-d4af3740: #d4af3740;
+  --color-59617b50: #59617b50;
+  --color-d4af3750: #d4af3750;
+  --color-e2c24f66: #e2c24f66;
+  --color-d4af3766: #d4af3766;
+  --color-0202015b: #0202015b;
+  --color-d4af3788: #d4af3788;
+  --color-0008: #0008;
+  --color-17244988: #17244988;
+  --color-rgba-17-29-64-0-82: rgba(17, 29, 64, 0.82);
+  --color-111d40c0: #111d40c0;
+  --color-rgba-10-17-40-0-85: rgba(10, 17, 40, 0.85);
+  --color-060c1b77: #060c1b77;
+
+  --color-rgba-0-0-0-0-55: rgba(0, 0, 0, 0.55);
 }
 
 * {

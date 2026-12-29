@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Suit } from "@arcana-showdown/shared";
 
 export interface CardData {
@@ -39,7 +39,6 @@ export interface PlayerBoardProps {
   isActive: boolean;
   playerColor: 1 | 2 | 3 | 4;
   commanderDistortionActive?: boolean;
-  style?: CSSProperties;
   renderCard: (card: CardData, zone: PlayerBoardZone, index: number) => ReactNode;
   renderZoneAction?: (zone: PlayerBoardZone, card: CardData, index: number) => ReactNode;
   renderFieldAction?: (suit: "Pentacles" | "Cups" | "Swords" | "Wands") => ReactNode;

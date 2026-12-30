@@ -332,7 +332,7 @@ export function GameDialogs({
           </div>
         ) : (
           <p className="modal-intro">
-            There are no eligible face up cards in your Pantheon to turn down.
+            There are no eligible cards in your Pantheon to turn face down.
           </p>
         );
       }
@@ -387,7 +387,7 @@ export function GameDialogs({
           <p className="modal-intro">There are no Major Arcana in your hand.</p>
         );
       }
-      case "pantheon-pair": {
+      case "pantheon-2-card-switch": {
         const ownChoices =
           local?.pantheon.filter(
             (entry) =>
@@ -506,9 +506,14 @@ export function GameDialogs({
           </>
         );
       case "discard":
-        return state.majorDiscard.length ? (
+        // Used for when Mind copies an effect from the Discard Pile.
+        // The card selected by Mind should not be seen.
+        const majorDiscardFiltered = state.majorDiscard.filter(
+          (card) => card.instanceId !== selection.mindCopy?.targetCardId,
+        );
+        return majorDiscardFiltered.length ? (
           <div className="effect-target-cards">
-            {state.majorDiscard.map((card) =>
+            {majorDiscardFiltered.map((card) =>
               cardOption(card, () => chooseCard(card, { targetCardId: card.instanceId })),
             )}
           </div>

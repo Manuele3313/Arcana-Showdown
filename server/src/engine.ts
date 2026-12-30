@@ -1981,6 +1981,9 @@ export class GameEngine {
         if (!card) {
           throw new Error("Choose a Major Arcana in the Discard Pile.");
         }
+        if (this.catalogue.templateFor(card).name === "Temperance") {
+          throw new Error("Temperance cannot choose itself.");
+        }
         room.majorDiscard.splice(room.majorDiscard.indexOf(card), 1);
         player.hand.push(card);
         return;
@@ -2109,11 +2112,15 @@ export class GameEngine {
       }
       case "Temperance": {
         const playerPantheonCard = player.pantheon.find(
-          (card) => card.card.instanceId === action.targetCardId && card.faceUp,
+          (pantheonCard) =>
+            pantheonCard.card.instanceId === action.targetCardId &&
+            pantheonCard.faceUp &&
+            // Temperance cannot target itself
+            pantheonCard.card.instanceId !== action.cardInstanceId,
         );
         const targetPlayer = findTargetPlayer();
         const opponentPantheonCard = targetPlayer.pantheon.find(
-          (card) => card.card.instanceId === action.choice,
+          (pantheonCard) => pantheonCard.card.instanceId === action.choice,
         );
         if (!playerPantheonCard || !opponentPantheonCard) {
           throw new Error(
@@ -2125,13 +2132,13 @@ export class GameEngine {
           this.catalogue.templateFor(playerPantheonCard.card).name === "The Fool" ||
           this.catalogue.templateFor(playerPantheonCard.card).name === "Temperance"
         ) {
-          throw new Error("Choose a face up Major Arcana in your Pantheon.");
+          throw new Error("The card you selected cannot be swapped.");
         }
         if (
           this.catalogue.templateFor(opponentPantheonCard.card).cardType !== "Major Arcana" ||
           this.catalogue.templateFor(opponentPantheonCard.card).name === "The Fool"
         ) {
-          throw new Error("Choose a Major Arcana in the opponent's Pantheon.");
+          throw new Error("The card you selected cannot be swapped.");
         }
         [playerPantheonCard.card, opponentPantheonCard.card] = [
           opponentPantheonCard.card,
@@ -2145,8 +2152,11 @@ export class GameEngine {
         }
         return;
       case "Darkness": {
-        const doomCount = room.players.filter((p) => p.destinySide === "DOOM").length;
-        this.deployMinorArcanaFromDeck(room, player, doomCount);
+        for (const player of room.players) {
+          if (player.destinySide === "DOOM") {
+            this.deployMinorArcanaFromDeck(room, player, 2);
+          }
+        }
         return;
       }
       case "The Star": {
@@ -2208,7 +2218,14 @@ export class GameEngine {
       case "Judgement": {
         const card = room.majorDiscard.find((item) => item.instanceId === action.targetCardId);
         if (!card) {
-          throw new Error("Choose a Major Arcana in the discard destinationDiscardPile.");
+          throw new Error("Choose a Major Arcana in the Discard Pile.");
+        }
+        if (card.instanceId === action.cardInstanceId) {
+          throw new Error("Judgement cannot choose itself.");
+        }
+        // When Mind copies this effect, it cannot choose Judgement as a target.
+        if (this.cardHasName(card, "Judgement")) {
+          throw new Error("Judgement cannot choose itself.");
         }
         room.majorDiscard.splice(room.majorDiscard.indexOf(card), 1);
         if (player.commander) {

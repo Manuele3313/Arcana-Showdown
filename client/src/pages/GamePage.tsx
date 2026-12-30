@@ -7,6 +7,7 @@ import {
   type GameAction,
   type GameState,
   type MindCopySelection,
+  // TODO: One of these types is superflous
   type Suit,
   SUITS,
 } from "@arcana-showdown/shared";
@@ -78,7 +79,7 @@ function effectTargetMode(
       return "opponent";
     }
     if (cardName === "Temperance") {
-      return "pantheon-pair";
+      return "pantheon-2-card-switch";
     }
     if (cardName === "Judgement") {
       return "discard";
@@ -322,6 +323,8 @@ export function GamePage({
     };
     const mode = effectTargetMode(copiedTemplate.name, mindCopy.choice);
     if (!mode) {
+      // The effect is "automatic".
+      // It does not require the player to choose.
       resolveTargetSelection(selection, {});
       return;
     }

@@ -7,7 +7,7 @@ export type EffectTargetMode =
   | "lovers"
   | "world"
   | "justice"
-  | "pantheon-pair"
+  | "pantheon-2-card-switch"
   | "hand"
   | "hand-multi"
   | "discard"

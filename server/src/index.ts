@@ -19,6 +19,7 @@ const clientIndexPath = join(clientDistDir, "index.html");
 const configuredOrigins = process.env.CLIENT_ORIGIN?.split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
+// TODO: Add cors package?
 const corsOrigin = configuredOrigins?.length
   ? configuredOrigins
   : isProduction
